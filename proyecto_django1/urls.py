@@ -21,6 +21,8 @@ from gestion_transporte import views
 
 urlpatterns = [
     path("admin/", admin.site.urls),
+    # URLs de autenticación que trae Django: login, logout, cambio y
+    # recuperación de contraseña (accounts/login/, accounts/logout/, ...)
+    path('accounts/', include('django.contrib.auth.urls')),
     path('', include('gestion_transporte.urls')),
-    
 ]

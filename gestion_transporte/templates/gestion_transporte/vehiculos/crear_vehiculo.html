@@ -1,0 +1,13 @@
+{% extends 'gestion_transporte/base.html' %}
+
+{% block titulo %}Nuevo vehículo{% endblock %}
+
+{% block contenido %}
+<h3 class="mb-3">Nuevo vehículo</h3>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        {% include 'gestion_transporte/vehiculos/_formulario_vehiculo.html' %}
+    </div>
+</div>
+{% endblock %}

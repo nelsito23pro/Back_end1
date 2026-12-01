@@ -37,15 +37,35 @@
             gap: 25px;
         }
 
-        nav ul li a {
+        nav ul {
+            align-items: center;
+        }
+
+        /* El botón de cerrar sesión se ve igual que los enlaces del menú */
+        nav ul li a,
+        nav ul li button {
             color: #fff;
             text-decoration: none;
             font-size: 15px;
             transition: opacity 0.2s;
+            background: none;
+            border: none;
+            padding: 0;
+            cursor: pointer;
         }
 
-        nav ul li a:hover {
+        nav ul li a:hover,
+        nav ul li button:hover {
             opacity: 0.7;
+        }
+
+        nav ul li .usuario {
+            font-size: 15px;
+            color: #d3d9e6;
+        }
+
+        nav ul li form {
+            margin: 0;
         }
 
         .hero {
@@ -111,6 +131,22 @@
             color: #b0b8cc;
             background: rgba(0, 0, 0, 0.25);
         }
+
+        /* Mensajes de Django (ej: "Registro exitoso. ¡Bienvenido!") */
+        .mensaje {
+            max-width: 600px;
+            margin: 20px auto 0;
+            padding: 12px 20px;
+            border-radius: 10px;
+            text-align: center;
+            background: rgba(46, 204, 113, 0.25);
+            border: 1px solid rgba(46, 204, 113, 0.6);
+        }
+
+        .mensaje.error {
+            background: rgba(231, 76, 60, 0.25);
+            border-color: rgba(231, 76, 60, 0.6);
+        }
     </style>
 </head>
 <body>
@@ -119,14 +155,27 @@
         <h2>🚍 Gestión de Transporte</h2>
         <ul>
             <li><a href="#">Inicio</a></li>
-            <li><a href="#">Vehículos</a></li>
+            <li><a href="{% url 'listado_vehiculos' %}">Vehículos</a></li>
             <li><a href="#">Choferes</a></li>
             <li><a href="#">Rutas</a></li>
+            <li><span class="usuario">👤 {{ user.username }}</span></li>
+            <li>
+                {# Desde Django 5, cerrar sesión exige POST (no sirve un enlace) #}
+                <form method="post" action="{% url 'logout_view' %}">
+                    {% csrf_token %}
+                    <button type="submit">Cerrar sesión</button>
+                </form>
+            </li>
         </ul>
     </nav>
 
+    {% for message in messages %}
+        <div class="mensaje {{ message.tags }}">{{ message }}</div>
+    {% endfor %}
+
     <section class="hero">
-        <h1>Bienvenido al Sistema de Gestión</h1>
+        {# "message" viene de la vista, leído desde request.session #}
+        <h1>{{ message|default:"Bienvenido al Sistema de Gestión" }}</h1>
         <p>Administrá vehículos, choferes y rutas de forma simple, rápida y centralizada.</p>
     </section>
 

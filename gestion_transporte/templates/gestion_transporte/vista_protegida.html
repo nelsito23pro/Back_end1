@@ -1,0 +1,35 @@
+{% extends 'gestion_transporte/base.html' %}
+
+{% block titulo %}Mi sesión{% endblock %}
+
+{% block contenido %}
+<h3 class="mb-3">Mi sesión</h3>
+<p class="text-muted">Esta página solo se ve con la sesión iniciada: la vista lo revisa con <code>request.user.is_authenticated</code>.</p>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-5">Usuario</dt>
+            <dd class="col-sm-7">{{ request.user.username }}</dd>
+
+            <dt class="col-sm-5">Nombre</dt>
+            <dd class="col-sm-7">{{ request.user.get_full_name|default:"—" }}</dd>
+
+            <dt class="col-sm-5">Email</dt>
+            <dd class="col-sm-7">{{ request.user.email|default:"—" }}</dd>
+
+            <dt class="col-sm-5">Teléfono</dt>
+            <dd class="col-sm-7">{{ request.user.telefono|default:"—" }}</dd>
+
+            <dt class="col-sm-5">Último inicio de sesión</dt>
+            <dd class="col-sm-7">{{ request.user.last_login|date:"d/m/Y H:i" }}</dd>
+
+            <dt class="col-sm-5">La sesión expira en</dt>
+            <dd class="col-sm-7">{{ expira_en }} minutos (SESSION_COOKIE_AGE)</dd>
+
+            <dt class="col-sm-5">¿Expira al cerrar el navegador?</dt>
+            <dd class="col-sm-7">{{ expira_al_cerrar|yesno:"Sí,No" }} (SESSION_EXPIRE_AT_BROWSER_CLOSE)</dd>
+        </dl>
+    </div>
+</div>
+{% endblock %}

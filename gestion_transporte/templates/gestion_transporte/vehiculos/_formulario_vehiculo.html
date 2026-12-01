@@ -1,0 +1,32 @@
+{% comment %}
+Formulario reutilizable: lo incluyen crear_vehiculo.html y editar_vehiculo.html.
+   Django dibuja los campos del ModelForm (VehiculoForm); en la edición,
+   UpdateView los completa con los valores actuales.
+{% endcomment %}
+<form method="post" novalidate>
+    {% csrf_token %}
+
+    {# Errores que no son de un campo en particular #}
+    {% if form.non_field_errors %}
+        <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    <div class="row">
+        {% for campo in form %}
+        <div class="col-md-6 mb-3">
+            <label for="{{ campo.id_for_label }}" class="form-label">{{ campo.label }}</label>
+            {{ campo }}
+            {% for error in campo.errors %}
+                <div class="text-danger small">{{ error }}</div>
+            {% endfor %}
+        </div>
+        {% endfor %}
+    </div>
+
+    <button type="submit" class="btn btn-primary">Guardar</button>
+    {% if vehiculo %}
+        <a href="{% url 'detalle_vehiculo' vehiculo.pk %}" class="btn btn-secondary">Cancelar</a>
+    {% else %}
+        <a href="{% url 'listado_vehiculos' %}" class="btn btn-secondary">Cancelar</a>
+    {% endif %}
+</form>

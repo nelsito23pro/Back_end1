@@ -105,6 +105,39 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
+# Modelo de usuario personalizado (reemplaza al User por defecto de Django)
+AUTH_USER_MODEL = 'gestion_transporte.MiUsuario'
+
+# Adónde ir después de iniciar y cerrar sesión (nombres de rutas)
+LOGIN_REDIRECT_URL = '/'
+LOGOUT_REDIRECT_URL = 'login'
+
+# Comportamiento de la sesión
+# SESSION expira después de 1 hora (en segundos)
+SESSION_COOKIE_AGE = 3600
+
+# SESSION expira al cerrar el navegador
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True
+
+# Usamos la DB para SESSION (tabla django_session)
+SESSION_ENGINE = 'django.contrib.sessions.backends.db'
+
+
+# Control de fechas global para la API (Django REST Framework)
+REST_FRAMEWORK = {
+    # Formato de salida global para campos DateTimeField
+    'DATETIME_FORMAT': '%d-%m-%Y %H:%M:%S',
+
+    # Formatos de entrada global aceptados por campos DateTimeFields
+    'DATETIME_INPUT_FORMATS': ['%d-%m-%Y %H:%M:%S', '%d-%m-%Y', 'iso-8601'],
+
+    # Formato de salida global para campos DateFields
+    'DATE_FORMAT': '%d-%m-%Y',
+
+    # Formatos de entrada global aceptados por campos DateFields
+    'DATE_INPUT_FORMATS': ['%d-%m-%Y'],
+}
+
 
 # Internationalization
 # https://docs.djangoproject.com/en/6.1/topics/i18n/

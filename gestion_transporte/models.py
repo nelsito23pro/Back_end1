@@ -1,6 +1,19 @@
+from django.contrib.auth.models import AbstractUser
 from django.db import models
 
 # Create your models here.
+
+# 0. USUARIO DEL SISTEMA (inicio de sesión)
+# Extiende el usuario nativo de Django: conserva username, password,
+# email, permisos, login(), etc. y le suma nuestros propios campos.
+class MiUsuario(AbstractUser):
+    telefono = models.CharField(max_length=20, blank=True, null=True)
+    fecha_nacimiento = models.DateField(blank=True, null=True)
+    biografia = models.TextField(blank=True)
+
+    def __str__(self):
+        return self.username
+
 
 # 1. ROL
 class Rol(models.Model):
@@ -78,6 +91,8 @@ class Vehiculo(models.Model):
     capacidad = models.IntegerField()
     kilometraje = models.DecimalField(max_digits=10, decimal_places=2)
     estado = models.CharField(max_length=30, choices=ESTADOS, default='DISPONIBLE')
+    # Eliminado lógico: en vez de borrar el registro, se marca como deshabilitado
+    habilitado = models.BooleanField(default=True)
 
     class Meta:
         db_table = 'vehiculo'

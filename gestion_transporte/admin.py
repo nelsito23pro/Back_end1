@@ -1,12 +1,26 @@
 from django.contrib import admin
+from django.contrib.auth.admin import UserAdmin
 
-# Register your models here.
-
-from django.contrib import admin
 from .models import (
+    MiUsuario,
     Rol, Usuario, Conductor, Vehiculo, Ruta, Parada,
     EstadoViaje, Viaje, Evento, Incidencia, Auditoria,
 )
+
+
+# Usuario personalizado: UserAdmin trae listo el manejo de contraseñas,
+# permisos y grupos; solo le agregamos nuestros campos extra.
+@admin.register(MiUsuario)
+class MiUsuarioAdmin(UserAdmin):
+    # Formulario de edición: secciones nativas + "Datos adicionales"
+    fieldsets = UserAdmin.fieldsets + (
+        ('Datos adicionales', {'fields': ('telefono', 'fecha_nacimiento', 'biografia')}),
+    )
+    # Formulario de creación (agregar usuario)
+    add_fieldsets = UserAdmin.add_fieldsets + (
+        ('Datos adicionales', {'fields': ('telefono', 'fecha_nacimiento', 'biografia')}),
+    )
+    list_display = ('username', 'email', 'first_name', 'last_name', 'telefono', 'is_staff')
 
 
 @admin.register(Conductor)
