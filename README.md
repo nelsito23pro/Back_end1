@@ -7,6 +7,7 @@ Proyecto desarrollado en Django para la gestión de vehículos, choferes y rutas
 - Python 3.10+
 - pip
 - Git
+- MySQL 8
 
 ## 📦 Instalación
 
@@ -32,20 +33,36 @@ source ambiente_1/bin/activate        # Linux / Mac
 pip install -r requirements.txt
 ```
 
-5. Aplicar las migraciones
+5. Crear la base de datos y el usuario de la aplicación (como root de MySQL)
 ```bash
-python3 manage.py migrate
+mysql -u root -p < sql/01_crear_base_datos.sql
+mysql -u root -p < sql/02_crear_usuario_permisos.sql
+```
+- `01_crear_base_datos.sql`: crea la base `back_end1` con todas sus tablas, llaves e índices.
+- `02_crear_usuario_permisos.sql`: crea el usuario `transporte_app`, con permisos **solo**
+  sobre `back_end1`. La aplicación nunca se conecta como root (principio de mínimo privilegio).
+
+6. Configurar el archivo `.env` a partir de la plantilla y escribir la contraseña del usuario
+```bash
+cp .env.example .env          # Linux / Mac
+copy .env.example .env        # Windows
 ```
 
-6. Levantar el servidor de desarrollo
+7. Verificar las migraciones (si se usó el script 1, Django indica que no hay nada que aplicar;
+   también se puede omitir el script 1 y crear las tablas solo con este comando)
 ```bash
-python3 manage.py runserver
+python manage.py migrate
 ```
 
-7. Abrir en el navegador
+8. Crear un superusuario para entrar al panel `/admin/`
+```bash
+python manage.py createsuperuser
+```
 
-
-8. Comandos para el git
+9. Levantar el servidor de desarrollo y abrir http://127.0.0.1:8000/
+```bash
+python manage.py runserver
+```
 
 ## 🔐 Acceso: vistas públicas y protegidas
 
