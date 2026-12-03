@@ -104,6 +104,41 @@
             transition: transform 0.2s, background 0.2s;
         }
 
+        /* Botones de acceso para visitantes sin sesión */
+        .hero .acceso {
+            margin-top: 30px;
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .boton {
+            display: inline-block;
+            padding: 12px 28px;
+            border-radius: 30px;
+            background: #fff;
+            color: #1e3c72;
+            font-weight: 600;
+            text-decoration: none;
+            transition: transform 0.2s;
+        }
+
+        .boton:hover {
+            transform: translateY(-2px);
+        }
+
+        .boton.secundario {
+            background: transparent;
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.6);
+        }
+
+        a.card {
+            color: inherit;
+            text-decoration: none;
+        }
+
         .card:hover {
             transform: translateY(-6px);
             background: rgba(255, 255, 255, 0.14);
@@ -154,18 +189,25 @@
     <nav>
         <h2>🚍 Gestión de Transporte</h2>
         <ul>
-            <li><a href="#">Inicio</a></li>
+            <li><a href="{% url 'inicio' %}">Inicio</a></li>
             <li><a href="{% url 'listado_vehiculos' %}">Vehículos</a></li>
-            <li><a href="#">Choferes</a></li>
-            <li><a href="#">Rutas</a></li>
-            <li><span class="usuario">👤 {{ user.username }}</span></li>
-            <li>
-                {# Desde Django 5, cerrar sesión exige POST (no sirve un enlace) #}
-                <form method="post" action="{% url 'logout_view' %}">
-                    {% csrf_token %}
-                    <button type="submit">Cerrar sesión</button>
-                </form>
-            </li>
+            <li><a href="{% url 'conductor_lista' %}">Choferes</a></li>
+            <li><a href="{% url 'ruta_lista' %}">Rutas</a></li>
+            <li><a href="{% url 'viaje_lista' %}">Viajes</a></li>
+            {# Página pública: el menú cambia según si hay sesión iniciada o no #}
+            {% if request.user.is_authenticated %}
+                <li><a href="{% url 'vista_protegida' %}" class="usuario">👤 {{ request.user.username }}</a></li>
+                <li>
+                    {# Desde Django 5, cerrar sesión exige POST (no sirve un enlace) #}
+                    <form method="post" action="{% url 'logout_view' %}">
+                        {% csrf_token %}
+                        <button type="submit">Cerrar sesión</button>
+                    </form>
+                </li>
+            {% else %}
+                <li><a href="{% url 'login' %}">Iniciar sesión</a></li>
+                <li><a href="{% url 'registro' %}">Registrarse</a></li>
+            {% endif %}
         </ul>
     </nav>
 
@@ -177,24 +219,30 @@
         {# "message" viene de la vista, leído desde request.session #}
         <h1>{{ message|default:"Bienvenido al Sistema de Gestión" }}</h1>
         <p>Administrá vehículos, choferes y rutas de forma simple, rápida y centralizada.</p>
+        {% if not request.user.is_authenticated %}
+            <p class="acceso">
+                <a href="{% url 'login' %}" class="boton">Iniciar sesión</a>
+                <a href="{% url 'registro' %}" class="boton secundario">Crear cuenta</a>
+            </p>
+        {% endif %}
     </section>
 
     <section class="cards">
-        <div class="card">
+        <a class="card" href="{% url 'listado_vehiculos' %}">
             <div class="icon">🚐</div>
             <h3>Vehículos</h3>
             <p>Consultá y administrá la flota disponible.</p>
-        </div>
-        <div class="card">
+        </a>
+        <a class="card" href="{% url 'conductor_lista' %}">
             <div class="icon">🧑‍✈️</div>
             <h3>Choferes</h3>
             <p>Gestioná la información de los conductores.</p>
-        </div>
-        <div class="card">
+        </a>
+        <a class="card" href="{% url 'ruta_lista' %}">
             <div class="icon">🗺️</div>
             <h3>Rutas</h3>
             <p>Organizá y visualizá los recorridos asignados.</p>
-        </div>
+        </a>
     </section>
 
     <footer>

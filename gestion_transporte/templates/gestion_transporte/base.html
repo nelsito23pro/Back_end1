@@ -15,6 +15,28 @@
                 <li class="nav-item"><a class="nav-link" href="{% url 'inicio' %}">Inicio</a></li>
                 <li class="nav-item"><a class="nav-link" href="{% url 'listado_vehiculos' %}">Vehículos</a></li>
                 {% if request.user.is_authenticated %}
+                    {# Menú desplegable con el CRUD de todas las entidades #}
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">Mantenedores</a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><h6 class="dropdown-header">Operación</h6></li>
+                            <li><a class="dropdown-item" href="{% url 'viaje_lista' %}">Viajes</a></li>
+                            <li><a class="dropdown-item" href="{% url 'evento_lista' %}">Eventos</a></li>
+                            <li><a class="dropdown-item" href="{% url 'incidencia_lista' %}">Incidencias</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><h6 class="dropdown-header">Flota y recorridos</h6></li>
+                            <li><a class="dropdown-item" href="{% url 'listado_vehiculos' %}">Vehículos</a></li>
+                            <li><a class="dropdown-item" href="{% url 'conductor_lista' %}">Conductores</a></li>
+                            <li><a class="dropdown-item" href="{% url 'ruta_lista' %}">Rutas</a></li>
+                            <li><a class="dropdown-item" href="{% url 'parada_lista' %}">Paradas</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><h6 class="dropdown-header">Configuración</h6></li>
+                            <li><a class="dropdown-item" href="{% url 'estado_viaje_lista' %}">Estados de viaje</a></li>
+                            <li><a class="dropdown-item" href="{% url 'rol_lista' %}">Roles</a></li>
+                            <li><a class="dropdown-item" href="{% url 'usuario_lista' %}">Usuarios</a></li>
+                            <li><a class="dropdown-item" href="{% url 'auditoria_lista' %}">Auditoría</a></li>
+                        </ul>
+                    </li>
                     <li class="nav-item"><a class="nav-link" href="{% url 'vista_protegida' %}">👤 {{ request.user.username }}</a></li>
                     <li class="nav-item">
                         {# Desde Django 5, cerrar sesión exige POST (no sirve un enlace) #}

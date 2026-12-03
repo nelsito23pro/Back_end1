@@ -1,0 +1,63 @@
+{% extends 'gestion_transporte/base.html' %}
+{% comment %}
+Plantilla genérica de LISTADO (ListView). La usan todas las entidades.
+La vista entrega: nombre_plural, columnas, filas (objeto + valores),
+urls (nombres de URL de la entidad) y solo_lectura.
+{% endcomment %}
+
+{% block titulo %}{{ nombre_plural }}{% endblock %}
+
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="mb-0">{{ nombre_plural }}</h3>
+    {% if not solo_lectura %}
+        <a href="{% url urls.crear %}" class="btn btn-primary">+ Agregar {{ nombre_singular|lower }}</a>
+    {% else %}
+        <span class="badge text-bg-secondary fs-6">Solo lectura</span>
+    {% endif %}
+</div>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle bg-white">
+        <thead class="table-light">
+            <tr>
+                {% for columna in columnas %}<th>{{ columna }}</th>{% endfor %}
+                <th class="text-end">Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for registro, valores in filas %}
+            <tr>
+                {% for valor in valores %}<td>{{ valor }}</td>{% endfor %}
+                <td class="text-end text-nowrap">
+                    <a href="{% url urls.detalle registro.pk %}" class="btn btn-sm btn-outline-info">Ver</a>
+                    {% if not solo_lectura %}
+                        <a href="{% url urls.editar registro.pk %}" class="btn btn-sm btn-outline-primary">Editar</a>
+                        <a href="{% url urls.eliminar registro.pk %}" class="btn btn-sm btn-outline-danger">Eliminar</a>
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="{{ columnas|length|add:1 }}" class="text-center text-muted py-4">No se encontraron registros.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{# Paginación: ListView con paginate_by = 10 #}
+{% if is_paginated %}
+<nav>
+    <ul class="pagination justify-content-center">
+        {% if page_obj.has_previous %}
+            <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">Anterior</a></li>
+        {% endif %}
+        <li class="page-item disabled"><span class="page-link">Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span></li>
+        {% if page_obj.has_next %}
+            <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Siguiente</a></li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+{% endblock %}

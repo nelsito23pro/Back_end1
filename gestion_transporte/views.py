@@ -13,7 +13,16 @@ from rest_framework.authentication import SessionAuthentication
 from rest_framework.permissions import IsAuthenticated
 
 # Formularios para el CRUD manual (plantillas HTML)
-from .forms import VehiculoForm, CambiarEstadoForm, RegistroForm
+from .forms import (
+    VehiculoForm, CambiarEstadoForm, RegistroForm,
+    RolForm, UsuarioForm, ConductorForm, RutaForm, ParadaForm,
+    EstadoViajeForm, ViajeForm, EventoForm, IncidenciaForm,
+)
+
+# Clases base del CRUD web (ver crud_base.py)
+from .crud_base import (
+    CrudListView, CrudDetailView, CrudCreateView, CrudUpdateView, CrudDeleteView,
+)
 
 
 # 1. Importamos todos los modelos de datos
@@ -31,16 +40,18 @@ from .serializer import (
 )
 
 
-# Vista de la página de inicio (la interfaz HTML)
-# @login_required protege vistas basadas en FUNCIONES (FBV);
-# en las vistas basadas en CLASES se usa LoginRequiredMixin.
-@login_required
+# PÁGINA DE BIENVENIDA: la única vista PÚBLICA obligatoria del sistema
+# (no lleva @login_required). Todo el CRUD exige iniciar sesión.
 def inicio(request):
     # request.session guarda datos del usuario entre una página y otra
     # (Django los almacena en la tabla django_session de la base de datos).
+    # Funciona también para visitantes sin sesión iniciada.
 
     # Almacenar data en SESSION
-    request.session['mensaje_bienvenida'] = f'¡Bienvenido, {request.user.username}!'
+    if request.user.is_authenticated:
+        request.session['mensaje_bienvenida'] = f'¡Bienvenido, {request.user.username}!'
+    else:
+        request.session['mensaje_bienvenida'] = 'Bienvenido al Sistema de Gestión'
 
     # Obtener data desde SESSION
     mensaje_bienvenida = request.session.get('mensaje_bienvenida')
@@ -84,6 +95,9 @@ def vista_protegida(request):
 # CERRAR SESIÓN con una vista propia (FBV).
 # logout() cierra la sesión y borra TODA la data de request.session.
 # @require_POST: así nadie puede cerrarte la sesión con un simple enlace.
+# @login_required protege vistas basadas en FUNCIONES (FBV): solo puede
+# cerrar sesión quien la tiene iniciada. En las CBV se usa LoginRequiredMixin.
+@login_required
 @require_POST
 def logout_view(request):
     # Cierra la sesión del usuario y limpia la data de SESSION
@@ -168,6 +182,308 @@ class CambiarEstadoView(LoginRequiredMixin, UpdateView):
         if self.request.headers.get('X-Requested-With') == 'XMLHttpRequest':
             return JsonResponse({'habilitado': self.object.habilitado})
         return redirect('listado_vehiculos')
+
+
+# ELIMINAR: DeleteView (borrado físico). Distinto de "deshabilitar":
+# aquí el registro desaparece de la base de datos. Si el vehículo tiene
+# viajes asociados (PROTECT), no se permite y se explica por qué.
+class VehiculoDeleteView(CrudDeleteView):
+    model = Vehiculo
+    urls = {
+        'lista': 'listado_vehiculos',
+        'detalle': 'detalle_vehiculo',
+        'crear': 'crear_vehiculo',
+        'editar': 'editar_vehiculo',
+        'eliminar': 'eliminar_vehiculo',
+    }
+
+
+# ============================================================
+# CRUD WEB DE TODAS LAS ENTIDADES (vistas basadas en clases)
+# ============================================================
+# Cada entidad tiene sus 5 vistas: ListView, DetailView, CreateView,
+# UpdateView y DeleteView. Heredan de las clases de crud_base.py, que
+# incluyen LoginRequiredMixin, los mensajes y las plantillas genéricas.
+#   - url_base: prefijo de sus rutas en urls.py (ej: 'conductor' -> conductor_lista)
+#   - campos_lista: columnas que se muestran en el listado
+#   - form_class: ModelForm definido en forms.py
+
+# ---------- ROL ----------
+class RolListView(CrudListView):
+    model = Rol
+    url_base = 'rol'
+    campos_lista = ['nombre', 'descripcion']
+
+
+class RolDetailView(CrudDetailView):
+    model = Rol
+    url_base = 'rol'
+
+
+class RolCreateView(CrudCreateView):
+    model = Rol
+    url_base = 'rol'
+    form_class = RolForm
+
+
+class RolUpdateView(CrudUpdateView):
+    model = Rol
+    url_base = 'rol'
+    form_class = RolForm
+
+
+class RolDeleteView(CrudDeleteView):
+    model = Rol
+    url_base = 'rol'
+
+
+# ---------- USUARIO ----------
+class UsuarioListView(CrudListView):
+    model = Usuario
+    url_base = 'usuario'
+    campos_lista = ['nombre', 'apellido', 'email', 'id_rol', 'estado']
+
+
+class UsuarioDetailView(CrudDetailView):
+    model = Usuario
+    url_base = 'usuario'
+
+
+class UsuarioCreateView(CrudCreateView):
+    model = Usuario
+    url_base = 'usuario'
+    form_class = UsuarioForm
+
+
+class UsuarioUpdateView(CrudUpdateView):
+    model = Usuario
+    url_base = 'usuario'
+    form_class = UsuarioForm
+
+
+class UsuarioDeleteView(CrudDeleteView):
+    model = Usuario
+    url_base = 'usuario'
+
+
+# ---------- CONDUCTOR ----------
+class ConductorListView(CrudListView):
+    model = Conductor
+    url_base = 'conductor'
+    campos_lista = ['nombre', 'apellido', 'rut', 'tipo_licencia', 'fecha_vencimiento_licencia', 'estado']
+
+
+class ConductorDetailView(CrudDetailView):
+    model = Conductor
+    url_base = 'conductor'
+
+
+class ConductorCreateView(CrudCreateView):
+    model = Conductor
+    url_base = 'conductor'
+    form_class = ConductorForm
+
+
+class ConductorUpdateView(CrudUpdateView):
+    model = Conductor
+    url_base = 'conductor'
+    form_class = ConductorForm
+
+
+class ConductorDeleteView(CrudDeleteView):
+    model = Conductor
+    url_base = 'conductor'
+
+
+# ---------- RUTA ----------
+class RutaListView(CrudListView):
+    model = Ruta
+    url_base = 'ruta'
+    campos_lista = ['nombre', 'origen', 'destino', 'distancia_km', 'estado']
+
+
+class RutaDetailView(CrudDetailView):
+    model = Ruta
+    url_base = 'ruta'
+
+
+class RutaCreateView(CrudCreateView):
+    model = Ruta
+    url_base = 'ruta'
+    form_class = RutaForm
+
+
+class RutaUpdateView(CrudUpdateView):
+    model = Ruta
+    url_base = 'ruta'
+    form_class = RutaForm
+
+
+class RutaDeleteView(CrudDeleteView):
+    model = Ruta
+    url_base = 'ruta'
+
+
+# ---------- PARADA ----------
+class ParadaListView(CrudListView):
+    model = Parada
+    url_base = 'parada'
+    campos_lista = ['id_ruta', 'orden', 'nombre', 'ubicacion', 'hora_estimada']
+
+
+class ParadaDetailView(CrudDetailView):
+    model = Parada
+    url_base = 'parada'
+
+
+class ParadaCreateView(CrudCreateView):
+    model = Parada
+    url_base = 'parada'
+    form_class = ParadaForm
+
+
+class ParadaUpdateView(CrudUpdateView):
+    model = Parada
+    url_base = 'parada'
+    form_class = ParadaForm
+
+
+class ParadaDeleteView(CrudDeleteView):
+    model = Parada
+    url_base = 'parada'
+
+
+# ---------- ESTADO DE VIAJE ----------
+class EstadoViajeListView(CrudListView):
+    model = EstadoViaje
+    url_base = 'estado_viaje'
+    campos_lista = ['nombre', 'descripcion']
+
+
+class EstadoViajeDetailView(CrudDetailView):
+    model = EstadoViaje
+    url_base = 'estado_viaje'
+
+
+class EstadoViajeCreateView(CrudCreateView):
+    model = EstadoViaje
+    url_base = 'estado_viaje'
+    form_class = EstadoViajeForm
+
+
+class EstadoViajeUpdateView(CrudUpdateView):
+    model = EstadoViaje
+    url_base = 'estado_viaje'
+    form_class = EstadoViajeForm
+
+
+class EstadoViajeDeleteView(CrudDeleteView):
+    model = EstadoViaje
+    url_base = 'estado_viaje'
+
+
+# ---------- VIAJE ----------
+class ViajeListView(CrudListView):
+    model = Viaje
+    url_base = 'viaje'
+    campos_lista = ['fecha_viaje', 'id_ruta', 'id_conductor', 'id_vehiculo', 'id_estado', 'hora_salida_programada']
+
+
+class ViajeDetailView(CrudDetailView):
+    model = Viaje
+    url_base = 'viaje'
+
+
+class ViajeCreateView(CrudCreateView):
+    model = Viaje
+    url_base = 'viaje'
+    form_class = ViajeForm
+
+
+class ViajeUpdateView(CrudUpdateView):
+    model = Viaje
+    url_base = 'viaje'
+    form_class = ViajeForm
+
+
+class ViajeDeleteView(CrudDeleteView):
+    model = Viaje
+    url_base = 'viaje'
+
+
+# ---------- EVENTO ----------
+class EventoListView(CrudListView):
+    model = Evento
+    url_base = 'evento'
+    campos_lista = ['fecha_hora', 'id_viaje', 'tipo_evento', 'id_usuario']
+
+
+class EventoDetailView(CrudDetailView):
+    model = Evento
+    url_base = 'evento'
+
+
+class EventoCreateView(CrudCreateView):
+    model = Evento
+    url_base = 'evento'
+    form_class = EventoForm
+
+
+class EventoUpdateView(CrudUpdateView):
+    model = Evento
+    url_base = 'evento'
+    form_class = EventoForm
+
+
+class EventoDeleteView(CrudDeleteView):
+    model = Evento
+    url_base = 'evento'
+
+
+# ---------- INCIDENCIA ----------
+class IncidenciaListView(CrudListView):
+    model = Incidencia
+    url_base = 'incidencia'
+    campos_lista = ['fecha_hora', 'id_viaje', 'tipo', 'gravedad', 'estado']
+
+
+class IncidenciaDetailView(CrudDetailView):
+    model = Incidencia
+    url_base = 'incidencia'
+
+
+class IncidenciaCreateView(CrudCreateView):
+    model = Incidencia
+    url_base = 'incidencia'
+    form_class = IncidenciaForm
+
+
+class IncidenciaUpdateView(CrudUpdateView):
+    model = Incidencia
+    url_base = 'incidencia'
+    form_class = IncidenciaForm
+
+
+class IncidenciaDeleteView(CrudDeleteView):
+    model = Incidencia
+    url_base = 'incidencia'
+
+
+# ---------- AUDITORÍA (solo lectura) ----------
+# Solo ListView y DetailView: una bitácora de auditoría no se crea, edita ni
+# borra a mano, porque perdería su valor como registro confiable de lo ocurrido.
+# Justificación técnica documentada en el README.
+class AuditoriaListView(CrudListView):
+    model = Auditoria
+    url_base = 'auditoria'
+    solo_lectura = True
+    campos_lista = ['fecha_hora', 'id_usuario', 'accion', 'tabla_afectada', 'id_registro']
+
+
+class AuditoriaDetailView(CrudDetailView):
+    model = Auditoria
+    url_base = 'auditoria'
+    solo_lectura = True
 
 
 # 3. ViewSets: cada uno entrega el CRUD completo de su modelo

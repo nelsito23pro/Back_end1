@@ -1,0 +1,25 @@
+{% extends 'gestion_transporte/base.html' %}
+{# Plantilla genérica de DETALLE (DetailView). "datos" = lista de (etiqueta, valor). #}
+
+{% block titulo %}{{ nombre_singular }}: {{ object }}{% endblock %}
+
+{% block contenido %}
+<h3 class="mb-3">{{ nombre_singular }}: {{ object }}</h3>
+
+<div class="card shadow-sm mb-3">
+    <div class="card-body">
+        <dl class="row mb-0">
+            {% for etiqueta, valor in datos %}
+                <dt class="col-sm-4">{{ etiqueta }}</dt>
+                <dd class="col-sm-8">{{ valor|linebreaksbr }}</dd>
+            {% endfor %}
+        </dl>
+    </div>
+</div>
+
+{% if not solo_lectura %}
+    <a href="{% url urls.editar object.pk %}" class="btn btn-primary">Editar</a>
+    <a href="{% url urls.eliminar object.pk %}" class="btn btn-outline-danger">Eliminar</a>
+{% endif %}
+<a href="{% url urls.lista %}" class="btn btn-secondary">Volver al listado</a>
+{% endblock %}

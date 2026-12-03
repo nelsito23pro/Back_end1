@@ -28,5 +28,6 @@
 </div>
 
 <a href="{% url 'editar_vehiculo' vehiculo.pk %}" class="btn btn-primary">Editar</a>
+<a href="{% url 'eliminar_vehiculo' vehiculo.pk %}" class="btn btn-outline-danger">Eliminar</a>
 <a href="{% url 'listado_vehiculos' %}" class="btn btn-secondary">Volver al listado</a>
 {% endblock %}
