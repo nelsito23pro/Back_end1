@@ -122,7 +122,8 @@ bitácora: registra quién hizo qué acción, sobre qué tabla y cuándo. Su val
 un registro confiable e inalterable de lo ocurrido. Si se pudiera crear, editar o borrar
 desde la interfaz web, cualquier usuario podría falsificar u ocultar acciones, y la
 auditoría dejaría de servir como evidencia. Por eso solo se permite consultarla
-(`ListView` y `DetailView`). Sus registros deben generarlos el propio sistema o los
+(`ListView` y `DetailView`), y en la API `/api/auditorias/` solo acepta GET
+(`ReadOnlyModelViewSet`). Sus registros deben generarlos el propio sistema o los
 administradores desde el panel de Django (`/admin/`), no los usuarios del CRUD.
 
 **Usuarios del sistema (`MiUsuario`).** El modelo de autenticación no forma parte del CRUD

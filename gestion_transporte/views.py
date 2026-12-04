@@ -8,7 +8,11 @@ from django.shortcuts import render, redirect
 from django.urls import reverse_lazy
 from django.views.generic import ListView, DetailView, CreateView, UpdateView
 from django.views.decorators.http import require_POST
-from rest_framework import viewsets
+from collections import Counter
+
+from django.db.models import ProtectedError
+from rest_framework import status, viewsets
+from rest_framework.response import Response
 from rest_framework.authentication import SessionAuthentication
 from rest_framework.permissions import IsAuthenticated
 
@@ -70,7 +74,7 @@ def registro(request):
         form = RegistroForm(request.POST)
         if form.is_valid():
             user = form.save()
-            login(request, user)   # deja la sesión iniciada de inmediato
+            login(request, user) 
             messages.success(request, "Registro exitoso. ¡Bienvenido!")
             return redirect('/')
         else:
@@ -92,11 +96,7 @@ def vista_protegida(request):
     })
 
 
-# CERRAR SESIÓN con una vista propia (FBV).
-# logout() cierra la sesión y borra TODA la data de request.session.
-# @require_POST: así nadie puede cerrarte la sesión con un simple enlace.
-# @login_required protege vistas basadas en FUNCIONES (FBV): solo puede
-# cerrar sesión quien la tiene iniciada. En las CBV se usa LoginRequiredMixin.
+
 @login_required
 @require_POST
 def logout_view(request):
@@ -110,8 +110,7 @@ def logout_view(request):
 # CRUD MANUAL DE VEHÍCULOS (vistas basadas en clases)
 # ============================================================
 # LoginRequiredMixin va SIEMPRE primero (a la izquierda): antes de ejecutar
-# la vista revisa si hay sesión iniciada; si no, redirige a /accounts/login/
-# guardando en ?next= la página que se quería ver.
+
 
 # LISTAR: ListView entrega la lista de objetos a la plantilla.
 # Con ?ver=habilitados o ?ver=deshabilitados se filtra la lista.
@@ -198,7 +197,7 @@ class VehiculoDeleteView(CrudDeleteView):
     }
 
 
-# ============================================================
+
 # CRUD WEB DE TODAS LAS ENTIDADES (vistas basadas en clases)
 # ============================================================
 # Cada entidad tiene sus 5 vistas: ListView, DetailView, CreateView,
@@ -495,77 +494,103 @@ class AuditoriaDetailView(CrudDetailView):
 #    - permission_classes: QUIÉN puede entrar. IsAuthenticated rechaza (403)
 #      a quien no inició sesión. Sin esta línea la API seguiría abierta.
 
-class RolViewSet(viewsets.ModelViewSet):
+class ModelViewSetSeguro(viewsets.ModelViewSet):
+    """ModelViewSet que no falla (error 500) al borrar un registro protegido.
+
+    Si otros registros dependen del que se quiere eliminar (on_delete=PROTECT),
+    Django lanza ProtectedError. Aquí se captura y se responde 409 Conflict con
+    un mensaje claro, igual que hace la DeleteView del CRUD web.
+    """
+
+    def destroy(self, request, *args, **kwargs):
+        try:
+            return super().destroy(request, *args, **kwargs)
+        except ProtectedError as e:
+            # Cuenta los registros que impiden el borrado, por tipo
+            conteo = Counter(
+                str(obj._meta.verbose_name_plural).capitalize()
+                for obj in e.protected_objects
+            )
+            dependientes = ', '.join(f'{nombre}: {n}' for nombre, n in conteo.items())
+            return Response(
+                {'detail': f'No se puede eliminar: hay registros que dependen de este ({dependientes}).'},
+                status=status.HTTP_409_CONFLICT,
+            )
+
+
+class RolViewSet(ModelViewSetSeguro):
     authentication_classes = [SessionAuthentication]
     permission_classes = [IsAuthenticated]
     queryset = Rol.objects.all()
     serializer_class = RolSerializer
 
 
-class UsuarioViewSet(viewsets.ModelViewSet):
+class UsuarioViewSet(ModelViewSetSeguro):
     authentication_classes = [SessionAuthentication]
     permission_classes = [IsAuthenticated]
     queryset = Usuario.objects.all()
     serializer_class = UsuarioSerializer
 
 
-class ConductorViewSet(viewsets.ModelViewSet):
+class ConductorViewSet(ModelViewSetSeguro):
     authentication_classes = [SessionAuthentication]
     permission_classes = [IsAuthenticated]
     queryset = Conductor.objects.all()
     serializer_class = ConductorSerializer
 
 
-class VehiculoViewSet(viewsets.ModelViewSet):
+class VehiculoViewSet(ModelViewSetSeguro):
     authentication_classes = [SessionAuthentication]
     permission_classes = [IsAuthenticated]
     queryset = Vehiculo.objects.all()
     serializer_class = VehiculoSerializer
 
 
-class RutaViewSet(viewsets.ModelViewSet):
+class RutaViewSet(ModelViewSetSeguro):
     authentication_classes = [SessionAuthentication]
     permission_classes = [IsAuthenticated]
     queryset = Ruta.objects.all()
     serializer_class = RutaSerializer
 
 
-class ParadaViewSet(viewsets.ModelViewSet):
+class ParadaViewSet(ModelViewSetSeguro):
     authentication_classes = [SessionAuthentication]
     permission_classes = [IsAuthenticated]
     queryset = Parada.objects.all()
     serializer_class = ParadaSerializer
 
 
-class EstadoViajeViewSet(viewsets.ModelViewSet):
+class EstadoViajeViewSet(ModelViewSetSeguro):
     authentication_classes = [SessionAuthentication]
     permission_classes = [IsAuthenticated]
     queryset = EstadoViaje.objects.all()
     serializer_class = EstadoViajeSerializer
 
 
-class ViajeViewSet(viewsets.ModelViewSet):
+class ViajeViewSet(ModelViewSetSeguro):
     authentication_classes = [SessionAuthentication]
     permission_classes = [IsAuthenticated]
     queryset = Viaje.objects.all()
     serializer_class = ViajeSerializer
 
 
-class EventoViewSet(viewsets.ModelViewSet):
+class EventoViewSet(ModelViewSetSeguro):
     authentication_classes = [SessionAuthentication]
     permission_classes = [IsAuthenticated]
     queryset = Evento.objects.all()
     serializer_class = EventoSerializer
 
 
-class IncidenciaViewSet(viewsets.ModelViewSet):
+class IncidenciaViewSet(ModelViewSetSeguro):
     authentication_classes = [SessionAuthentication]
     permission_classes = [IsAuthenticated]
     queryset = Incidencia.objects.all()
     serializer_class = IncidenciaSerializer
 
 
-class AuditoriaViewSet(viewsets.ModelViewSet):
+# Auditoría es una bitácora: en la API también es de solo lectura (solo GET),
+# igual que en el CRUD web. POST, PUT, PATCH y DELETE responden 405.
+class AuditoriaViewSet(viewsets.ReadOnlyModelViewSet):
     authentication_classes = [SessionAuthentication]
     permission_classes = [IsAuthenticated]
     queryset = Auditoria.objects.all()
