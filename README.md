@@ -2,6 +2,14 @@
 
 Proyecto desarrollado en Django para la gestión de vehículos, choferes y rutas.
 
+📄 **Evidencias de funcionamiento:** [Evidencias.pdf](Evidencias.pdf)
+(ListView, DetailView, CreateView, UpdateView, DeleteView, navegación, vista pública,
+URLs visibles y registros del servidor).
+
+🗄️ **Scripts SQL:** [sql/01_crear_base_datos.sql](sql/01_crear_base_datos.sql) y
+[sql/02_crear_usuario_permisos.sql](sql/02_crear_usuario_permisos.sql).
+Variables de entorno: ver [.env.example](.env.example).
+
 ## 🚀 Requisitos previos
 
 - Python 3.10+
