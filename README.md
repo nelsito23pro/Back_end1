@@ -14,34 +14,22 @@ Variables de entorno: ver [.env.example](.env.example).
 
 - Python 3.10+
 - pip
-- Git
 - MySQL 8
 
 ## 📦 Instalación
 
-1. Clonar el repositorio
+1. Crear y activar el entorno virtual (Windows, PowerShell)
 ```bash
-git clone https://github.com/nelsito23pro/Back_end1.git
-cd Back_end1
+py -m venv ambiente_1
+.\ambiente_1\Scripts\Activate.ps1
 ```
 
-2. Crear el entorno virtual
-```bash
-python3 -m venv ambiente_1
-```
-
-3. Activar el entorno virtual
-```bash
-source ambiente_1/bin/activate        # Linux / Mac
-.\ambiente_1\Scripts\Activate.ps1     # Windows (PowerShell)
-```
-
-4. Instalar las dependencias
+2. Instalar las dependencias
 ```bash
 pip install -r requirements.txt
 ```
 
-5. Crear la base de datos y el usuario de la aplicación (como root de MySQL)
+3. Crear la base de datos y el usuario de la aplicación (como root de MySQL)
 ```bash
 mysql -u root -p < sql/01_crear_base_datos.sql
 mysql -u root -p < sql/02_crear_usuario_permisos.sql
@@ -50,24 +38,23 @@ mysql -u root -p < sql/02_crear_usuario_permisos.sql
 - `02_crear_usuario_permisos.sql`: crea el usuario `transporte_app`, con permisos **solo**
   sobre `back_end1`. La aplicación nunca se conecta como root (principio de mínimo privilegio).
 
-6. Configurar el archivo `.env` a partir de la plantilla y escribir la contraseña del usuario
+4. Configurar el archivo `.env` a partir de la plantilla y escribir la contraseña del usuario
 ```bash
-cp .env.example .env          # Linux / Mac
-copy .env.example .env        # Windows
+copy .env.example .env
 ```
 
-7. Verificar las migraciones (si se usó el script 1, Django indica que no hay nada que aplicar;
+5. Verificar las migraciones (si se usó el script 1, Django indica que no hay nada que aplicar;
    también se puede omitir el script 1 y crear las tablas solo con este comando)
 ```bash
 python manage.py migrate
 ```
 
-8. Crear un superusuario para entrar al panel `/admin/`
+6. Crear un superusuario para entrar al panel `/admin/`
 ```bash
 python manage.py createsuperuser
 ```
 
-9. Levantar el servidor de desarrollo y abrir http://127.0.0.1:8000/
+7. Levantar el servidor de desarrollo y abrir http://127.0.0.1:8000/
 ```bash
 python manage.py runserver
 ```
