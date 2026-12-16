@@ -190,10 +190,10 @@
         <h2>🚍 Gestión de Transporte</h2>
         <ul>
             <li><a href="{% url 'inicio' %}">Inicio</a></li>
-            <li><a href="{% url 'listado_vehiculos' %}">Vehículos</a></li>
-            <li><a href="{% url 'conductor_lista' %}">Choferes</a></li>
-            <li><a href="{% url 'ruta_lista' %}">Rutas</a></li>
-            <li><a href="{% url 'viaje_lista' %}">Viajes</a></li>
+            {% if perms.gestion_transporte.view_vehiculo %}<li><a href="{% url 'listado_vehiculos' %}">Vehículos</a></li>{% endif %}
+            {% if perms.gestion_transporte.view_conductor %}<li><a href="{% url 'conductor_lista' %}">Choferes</a></li>{% endif %}
+            {% if perms.gestion_transporte.view_ruta %}<li><a href="{% url 'ruta_lista' %}">Rutas</a></li>{% endif %}
+            {% if perms.gestion_transporte.view_viaje %}<li><a href="{% url 'viaje_lista' %}">Viajes</a></li>{% endif %}
             {# Página pública: el menú cambia según si hay sesión iniciada o no #}
             {% if request.user.is_authenticated %}
                 <li><a href="{% url 'vista_protegida' %}" class="usuario">👤 {{ request.user.username }}</a></li>
@@ -228,21 +228,27 @@
     </section>
 
     <section class="cards">
+        {% if perms.gestion_transporte.view_vehiculo %}
         <a class="card" href="{% url 'listado_vehiculos' %}">
             <div class="icon">🚐</div>
             <h3>Vehículos</h3>
             <p>Consultá y administrá la flota disponible.</p>
         </a>
+        {% endif %}
+        {% if perms.gestion_transporte.view_conductor %}
         <a class="card" href="{% url 'conductor_lista' %}">
             <div class="icon">🧑‍✈️</div>
             <h3>Choferes</h3>
             <p>Gestioná la información de los conductores.</p>
         </a>
+        {% endif %}
+        {% if perms.gestion_transporte.view_ruta %}
         <a class="card" href="{% url 'ruta_lista' %}">
             <div class="icon">🗺️</div>
             <h3>Rutas</h3>
             <p>Organizá y visualizá los recorridos asignados.</p>
         </a>
+        {% endif %}
     </section>
 
     <footer>

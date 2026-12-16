@@ -1,12 +1,14 @@
 from django.contrib import messages
 from django.contrib.auth import login, logout
-from django.contrib.auth.decorators import login_required
-from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.decorators import login_required, permission_required
+from django.contrib.auth.models import Group
+from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.contrib.messages.views import SuccessMessageMixin
 from django.http import JsonResponse
-from django.shortcuts import render, redirect
+from django.db.models import Count
+from django.shortcuts import get_object_or_404, render, redirect
 from django.urls import reverse_lazy
-from django.views.generic import ListView, DetailView, CreateView, UpdateView
+from django.views.generic import ListView, DetailView, CreateView, UpdateView, DeleteView
 from django.views.decorators.http import require_POST
 from collections import Counter
 
@@ -14,13 +16,14 @@ from django.db.models import ProtectedError
 from rest_framework import status, viewsets
 from rest_framework.response import Response
 from rest_framework.authentication import SessionAuthentication
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import DjangoModelPermissions, IsAuthenticated
 
 # Formularios para el CRUD manual (plantillas HTML)
 from .forms import (
     VehiculoForm, CambiarEstadoForm, RegistroForm,
     RolForm, UsuarioForm, ConductorForm, RutaForm, ParadaForm,
     EstadoViajeForm, ViajeForm, EventoForm, IncidenciaForm,
+    FormularioGrupo, CasillasPermisos,
 )
 
 # Clases base del CRUD web (ver crud_base.py)
@@ -110,11 +113,15 @@ def logout_view(request):
 # CRUD MANUAL DE VEHÍCULOS (vistas basadas en clases)
 # ============================================================
 # LoginRequiredMixin va SIEMPRE primero (a la izquierda): antes de ejecutar
+# la vista exige haber iniciado sesión. Después, PermissionRequiredMixin revisa
+# que el usuario tenga el permiso de la operación ("aplicacion.accion_modelo");
+# si no lo tiene, responde 403 (ver templates/403.html).
 
 
 # LISTAR: ListView entrega la lista de objetos a la plantilla.
 # Con ?ver=habilitados o ?ver=deshabilitados se filtra la lista.
-class VehiculoListView(LoginRequiredMixin, ListView):
+class VehiculoListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
+    permission_required = 'gestion_transporte.view_vehiculo'
     model = Vehiculo
     template_name = 'gestion_transporte/vehiculos/lista_vehiculos.html'
     # ListView entrega los registros a la plantilla en la variable object_list
@@ -136,14 +143,16 @@ class VehiculoListView(LoginRequiredMixin, ListView):
 
 
 # CONSULTAR: DetailView busca el objeto por su pk (y da 404 si no existe).
-class VehiculoDetailView(LoginRequiredMixin, DetailView):
+class VehiculoDetailView(LoginRequiredMixin, PermissionRequiredMixin, DetailView):
+    permission_required = 'gestion_transporte.view_vehiculo'
     model = Vehiculo
     template_name = 'gestion_transporte/vehiculos/detalle_vehiculo.html'
     context_object_name = 'vehiculo'
 
 
 # CREAR: CreateView muestra el formulario vacío (GET) y lo guarda (POST).
-class VehiculoCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
+class VehiculoCreateView(LoginRequiredMixin, PermissionRequiredMixin, SuccessMessageMixin, CreateView):
+    permission_required = 'gestion_transporte.add_vehiculo'
     model = Vehiculo
     form_class = VehiculoForm
     template_name = 'gestion_transporte/vehiculos/crear_vehiculo.html'
@@ -152,7 +161,8 @@ class VehiculoCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
 
 
 # EDITAR: UpdateView carga el formulario con los datos del objeto existente.
-class VehiculoUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
+class VehiculoUpdateView(LoginRequiredMixin, PermissionRequiredMixin, SuccessMessageMixin, UpdateView):
+    permission_required = 'gestion_transporte.change_vehiculo'
     model = Vehiculo
     form_class = VehiculoForm
     template_name = 'gestion_transporte/vehiculos/editar_vehiculo.html'
@@ -167,7 +177,9 @@ class VehiculoUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
 # HABILITAR / DESHABILITAR (eliminado lógico).
 # No borra el registro: el formulario envía habilitado=True o habilitado=False
 # y form_valid guarda el cambio y redirige al listado.
-class CambiarEstadoView(LoginRequiredMixin, UpdateView):
+# Es una modificación del registro, por eso exige el permiso "change".
+class CambiarEstadoView(LoginRequiredMixin, PermissionRequiredMixin, UpdateView):
+    permission_required = 'gestion_transporte.change_vehiculo'
     model = Vehiculo
     form_class = CambiarEstadoForm
     http_method_names = ['post']   # solo POST: no se puede cambiar con un simple enlace
@@ -186,6 +198,7 @@ class CambiarEstadoView(LoginRequiredMixin, UpdateView):
 # ELIMINAR: DeleteView (borrado físico). Distinto de "deshabilitar":
 # aquí el registro desaparece de la base de datos. Si el vehículo tiene
 # viajes asociados (PROTECT), no se permite y se explica por qué.
+# Hereda de CrudDeleteView, que ya exige "gestion_transporte.delete_vehiculo".
 class VehiculoDeleteView(CrudDeleteView):
     model = Vehiculo
     urls = {
@@ -485,14 +498,93 @@ class AuditoriaDetailView(CrudDetailView):
     solo_lectura = True
 
 
+# ============================================================
+# GRUPOS Y PERMISOS (modelo Group de la aplicación "auth")
+# ============================================================
+# Un grupo reúne permisos y usuarios: quien pertenece a un grupo hereda sus
+# permisos. Los permisos de Group son auth.view_group, auth.add_group,
+# auth.change_group y auth.delete_group.
+
+# Mixin propio con la configuración común a las vistas de grupos.
+# LoginRequiredMixin va antes de PermissionRequiredMixin.
+class GrupoBaseMixin(LoginRequiredMixin, PermissionRequiredMixin):
+    model = Group
+    success_url = reverse_lazy('grupo_lista')
+
+
+class ListadoGrupos(GrupoBaseMixin, ListView):
+    permission_required = 'auth.view_group'
+    template_name = 'gestion_transporte/grupo/lista_grupos.html'
+
+    def get_queryset(self):
+        # Contamos permisos y usuarios de cada grupo en la misma consulta
+        return (Group.objects.order_by('name')
+                .annotate(total_permisos=Count('permissions', distinct=True),
+                          total_usuarios=Count('user', distinct=True)))
+
+
+class CrearGrupo(GrupoBaseMixin, SuccessMessageMixin, CreateView):
+    permission_required = 'auth.add_group'
+    form_class = FormularioGrupo
+    template_name = 'gestion_transporte/grupo/formulario_grupo.html'
+    success_message = 'Grupo "%(name)s" creado correctamente.'
+
+
+class ActualizarGrupo(GrupoBaseMixin, SuccessMessageMixin, UpdateView):
+    permission_required = 'auth.change_group'
+    form_class = FormularioGrupo
+    template_name = 'gestion_transporte/grupo/formulario_grupo.html'
+    success_message = 'Grupo "%(name)s" actualizado.'
+
+
+class EliminarGrupo(GrupoBaseMixin, DeleteView):
+    permission_required = 'auth.delete_group'
+    template_name = 'gestion_transporte/grupo/eliminar_grupo.html'
+
+    def form_valid(self, form):
+        messages.success(self.request, f'Grupo "{self.object.name}" eliminado.')
+        return super().form_valid(form)
+
+
+# DETALLE DEL GRUPO como vista basada en función (FBV).
+# @login_required va antes de @permission_required: primero exige iniciar
+# sesión y luego el permiso. Con raise_exception=True, un usuario conectado
+# sin el permiso recibe un 403 (en vez de volver al login).
+@login_required
+@permission_required('auth.view_group', raise_exception=True)
+def detalle_grupo(request, pk):
+    grupo = get_object_or_404(Group, pk=pk)
+    permisos = (grupo.permissions.select_related('content_type')
+                .order_by('content_type__model', 'codename'))
+    etiqueta = CasillasPermisos(queryset=permisos).label_from_instance
+    return render(request, 'gestion_transporte/grupo/detalle_grupo.html', {
+        'grupo': grupo,
+        'permisos': [etiqueta(p) for p in permisos],
+        'usuarios': grupo.user_set.order_by('username'),
+    })
+
+
 # 3. ViewSets: cada uno entrega el CRUD completo de su modelo
 #    (GET lista/detalle, POST, PUT, PATCH y DELETE)
 #
 #    Protección de la API:
 #    - authentication_classes: CÓMO se reconoce al usuario (la sesión de Django,
 #      la misma del login en /accounts/login/).
-#    - permission_classes: QUIÉN puede entrar. IsAuthenticated rechaza (403)
-#      a quien no inició sesión. Sin esta línea la API seguiría abierta.
+#    - permission_classes: QUIÉN puede entrar y QUÉ puede hacer.
+#      IsAuthenticated rechaza (403) a quien no inició sesión.
+#      PermisosDelModelo exige los mismos permisos de Django que las páginas web
+#      (view, add, change, delete). Sin ella, un usuario sin permisos podría
+#      saltarse las restricciones de la web usando la API directamente.
+
+class PermisosDelModelo(DjangoModelPermissions):
+    """DjangoModelPermissions, pero exigiendo también el permiso "view" para
+    consultar (por defecto DRF deja hacer GET sin revisar permisos)."""
+    perms_map = {
+        **DjangoModelPermissions.perms_map,
+        'GET': ['%(app_label)s.view_%(model_name)s'],
+        'HEAD': ['%(app_label)s.view_%(model_name)s'],
+    }
+
 
 class ModelViewSetSeguro(viewsets.ModelViewSet):
     """ModelViewSet que no falla (error 500) al borrar un registro protegido.
@@ -520,70 +612,70 @@ class ModelViewSetSeguro(viewsets.ModelViewSet):
 
 class RolViewSet(ModelViewSetSeguro):
     authentication_classes = [SessionAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, PermisosDelModelo]
     queryset = Rol.objects.all()
     serializer_class = RolSerializer
 
 
 class UsuarioViewSet(ModelViewSetSeguro):
     authentication_classes = [SessionAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, PermisosDelModelo]
     queryset = Usuario.objects.all()
     serializer_class = UsuarioSerializer
 
 
 class ConductorViewSet(ModelViewSetSeguro):
     authentication_classes = [SessionAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, PermisosDelModelo]
     queryset = Conductor.objects.all()
     serializer_class = ConductorSerializer
 
 
 class VehiculoViewSet(ModelViewSetSeguro):
     authentication_classes = [SessionAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, PermisosDelModelo]
     queryset = Vehiculo.objects.all()
     serializer_class = VehiculoSerializer
 
 
 class RutaViewSet(ModelViewSetSeguro):
     authentication_classes = [SessionAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, PermisosDelModelo]
     queryset = Ruta.objects.all()
     serializer_class = RutaSerializer
 
 
 class ParadaViewSet(ModelViewSetSeguro):
     authentication_classes = [SessionAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, PermisosDelModelo]
     queryset = Parada.objects.all()
     serializer_class = ParadaSerializer
 
 
 class EstadoViajeViewSet(ModelViewSetSeguro):
     authentication_classes = [SessionAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, PermisosDelModelo]
     queryset = EstadoViaje.objects.all()
     serializer_class = EstadoViajeSerializer
 
 
 class ViajeViewSet(ModelViewSetSeguro):
     authentication_classes = [SessionAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, PermisosDelModelo]
     queryset = Viaje.objects.all()
     serializer_class = ViajeSerializer
 
 
 class EventoViewSet(ModelViewSetSeguro):
     authentication_classes = [SessionAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, PermisosDelModelo]
     queryset = Evento.objects.all()
     serializer_class = EventoSerializer
 
 
 class IncidenciaViewSet(ModelViewSetSeguro):
     authentication_classes = [SessionAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, PermisosDelModelo]
     queryset = Incidencia.objects.all()
     serializer_class = IncidenciaSerializer
 
@@ -592,6 +684,6 @@ class IncidenciaViewSet(ModelViewSetSeguro):
 # igual que en el CRUD web. POST, PUT, PATCH y DELETE responden 405.
 class AuditoriaViewSet(viewsets.ReadOnlyModelViewSet):
     authentication_classes = [SessionAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, PermisosDelModelo]
     queryset = Auditoria.objects.all()
     serializer_class = AuditoriaSerializer

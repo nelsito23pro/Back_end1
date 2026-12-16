@@ -2,7 +2,9 @@
 {% comment %}
 Plantilla genérica de LISTADO (ListView). La usan todas las entidades.
 La vista entrega: nombre_plural, columnas, filas (objeto + valores),
-urls (nombres de URL de la entidad) y solo_lectura.
+urls (nombres de URL de la entidad), solo_lectura y puede
+(qué permisos tiene el usuario: puede.add, puede.change, puede.delete).
+Ocultar un botón NO protege la URL: eso lo hace PermissionRequiredMixin en la vista.
 {% endcomment %}
 
 {% block titulo %}{{ nombre_plural }}{% endblock %}
@@ -10,10 +12,10 @@ urls (nombres de URL de la entidad) y solo_lectura.
 {% block contenido %}
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h3 class="mb-0">{{ nombre_plural }}</h3>
-    {% if not solo_lectura %}
-        <a href="{% url urls.crear %}" class="btn btn-primary">+ Agregar {{ nombre_singular|lower }}</a>
-    {% else %}
+    {% if solo_lectura %}
         <span class="badge text-bg-secondary fs-6">Solo lectura</span>
+    {% elif puede.add %}
+        <a href="{% url urls.crear %}" class="btn btn-primary">+ Agregar {{ nombre_singular|lower }}</a>
     {% endif %}
 </div>
 
@@ -32,8 +34,12 @@ urls (nombres de URL de la entidad) y solo_lectura.
                 <td class="text-end text-nowrap">
                     <a href="{% url urls.detalle registro.pk %}" class="btn btn-sm btn-outline-info">Ver</a>
                     {% if not solo_lectura %}
-                        <a href="{% url urls.editar registro.pk %}" class="btn btn-sm btn-outline-primary">Editar</a>
-                        <a href="{% url urls.eliminar registro.pk %}" class="btn btn-sm btn-outline-danger">Eliminar</a>
+                        {% if puede.change %}
+                            <a href="{% url urls.editar registro.pk %}" class="btn btn-sm btn-outline-primary">Editar</a>
+                        {% endif %}
+                        {% if puede.delete %}
+                            <a href="{% url urls.eliminar registro.pk %}" class="btn btn-sm btn-outline-danger">Eliminar</a>
+                        {% endif %}
                     {% endif %}
                 </td>
             </tr>

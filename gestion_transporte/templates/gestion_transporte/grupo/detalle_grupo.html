@@ -1,0 +1,45 @@
+{% extends 'gestion_transporte/base.html' %}
+{# DETALLE DE GRUPO (FBV detalle_grupo, protegida con @login_required y @permission_required). #}
+
+{% block titulo %}Grupo {{ grupo.name }}{% endblock %}
+
+{% block contenido %}
+<h3 class="mb-3">Grupo: {{ grupo.name }}</h3>
+
+<div class="row">
+    <div class="col-md-8 mb-3">
+        <div class="card shadow-sm h-100">
+            <div class="card-header">Permisos ({{ permisos|length }})</div>
+            <div class="card-body">
+                {% if permisos %}
+                    <div class="row row-cols-2 row-cols-md-3 g-1 small">
+                        {% for permiso in permisos %}<div class="col">✔ {{ permiso }}</div>{% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-muted mb-0">Este grupo no tiene permisos.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card shadow-sm h-100">
+            <div class="card-header">Usuarios ({{ usuarios|length }})</div>
+            <ul class="list-group list-group-flush">
+                {% for usuario in usuarios %}
+                    <li class="list-group-item">👤 {{ usuario.username }}</li>
+                {% empty %}
+                    <li class="list-group-item text-muted">Sin usuarios.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+
+{% if perms.auth.change_group %}
+    <a href="{% url 'grupo_editar' grupo.pk %}" class="btn btn-primary">Editar</a>
+{% endif %}
+{% if perms.auth.delete_group %}
+    <a href="{% url 'grupo_eliminar' grupo.pk %}" class="btn btn-outline-danger">Eliminar</a>
+{% endif %}
+<a href="{% url 'grupo_lista' %}" class="btn btn-secondary">Volver al listado</a>
+{% endblock %}

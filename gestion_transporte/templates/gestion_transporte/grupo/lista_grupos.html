@@ -1,0 +1,53 @@
+{% extends 'gestion_transporte/base.html' %}
+{% comment %}
+LISTADO DE GRUPOS (ListadoGrupos, exige auth.view_group).
+Los botones se muestran según los permisos del usuario con la variable "perms".
+Ocultar un botón NO protege la URL: eso lo hace PermissionRequiredMixin en la vista.
+{% endcomment %}
+
+{% block titulo %}Grupos{% endblock %}
+
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="mb-0">Grupos y permisos</h3>
+    {% if perms.auth.add_group %}
+        <a href="{% url 'grupo_crear' %}" class="btn btn-primary">+ Agregar grupo</a>
+    {% endif %}
+</div>
+<p class="text-muted">Un usuario que pertenece a un grupo hereda todos los permisos de ese grupo.</p>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle bg-white">
+        <thead class="table-light">
+            <tr>
+                <th>Nombre</th>
+                <th>Permisos</th>
+                <th>Usuarios</th>
+                <th class="text-end">Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for grupo in object_list %}
+            <tr>
+                <td><strong>{{ grupo.name }}</strong></td>
+                <td>{{ grupo.total_permisos }}</td>
+                <td>{{ grupo.total_usuarios }}</td>
+                <td class="text-end text-nowrap">
+                    <a href="{% url 'grupo_detalle' grupo.pk %}" class="btn btn-sm btn-outline-info">Ver</a>
+                    {% if perms.auth.change_group %}
+                        <a href="{% url 'grupo_editar' grupo.pk %}" class="btn btn-sm btn-outline-primary">Editar</a>
+                    {% endif %}
+                    {% if perms.auth.delete_group %}
+                        <a href="{% url 'grupo_eliminar' grupo.pk %}" class="btn btn-sm btn-outline-danger">Eliminar</a>
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="4" class="text-center text-muted py-4">No hay grupos creados.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

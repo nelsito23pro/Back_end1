@@ -13,7 +13,7 @@ from datetime import date, datetime, time
 
 from django.contrib import messages
 from django.contrib.admin.utils import NestedObjects
-from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.contrib.messages.views import SuccessMessageMixin
 from django.db import router
 from django.db.models import ProtectedError
@@ -46,11 +46,18 @@ def valor_para_mostrar(obj, campo):
     return str(valor)
 
 
-class CrudMixin(LoginRequiredMixin):
+class CrudMixin(LoginRequiredMixin, PermissionRequiredMixin):
     """
     Lógica común a las 5 vistas de cada entidad.
 
-    LoginRequiredMixin va primero: ninguna vista del CRUD se ve sin iniciar sesión.
+    Control de acceso (el orden de los mixins importa):
+    1. LoginRequiredMixin: sin sesión iniciada, redirige al login.
+    2. PermissionRequiredMixin: con sesión pero sin el permiso, responde 403.
+
+    El permiso se calcula solo, con el formato "aplicacion.accion_modelo".
+    Cada vista genérica declara su acción (view, add, change o delete), así
+    ConductorListView exige "gestion_transporte.view_conductor" y
+    ConductorDeleteView exige "gestion_transporte.delete_conductor".
 
     - url_base: prefijo de los nombres de URL. Con url_base = 'conductor' se usan
       conductor_lista, conductor_detalle, conductor_crear, conductor_editar
@@ -60,6 +67,23 @@ class CrudMixin(LoginRequiredMixin):
     url_base = ''
     urls = None            # para usar nombres de URL distintos (ej: Vehiculo)
     solo_lectura = False
+    accion = 'view'        # cada clase hija indica su acción
+
+    def get_permission_required(self):
+        # Si la vista declara permission_required a mano, se respeta
+        if self.permission_required:
+            return super().get_permission_required()
+        meta = self.model._meta
+        return (f'{meta.app_label}.{self.accion}_{meta.model_name}',)
+
+    def permisos_usuario(self):
+        """Qué acciones puede hacer el usuario sobre este modelo (para las plantillas)."""
+        meta = self.model._meta
+        usuario = self.request.user
+        return {
+            accion: usuario.has_perm(f'{meta.app_label}.{accion}_{meta.model_name}')
+            for accion in ('view', 'add', 'change', 'delete')
+        }
 
     def get_urls(self):
         if self.urls:
@@ -80,11 +104,16 @@ class CrudMixin(LoginRequiredMixin):
         context['nombre_plural'] = meta.verbose_name_plural.capitalize()
         context['urls'] = self.get_urls()
         context['solo_lectura'] = self.solo_lectura
+        # Las plantillas son genéricas (sirven para cualquier modelo), por eso no
+        # pueden escribir {% if perms.gestion_transporte.add_conductor %}:
+        # les entregamos el resultado ya calculado en "puede".
+        context['puede'] = self.permisos_usuario()
         return context
 
 
 class CrudListView(CrudMixin, ListView):
     """LISTAR: tabla con las columnas indicadas en campos_lista, paginada."""
+    accion = 'view'
     template_name = 'gestion_transporte/crud/lista.html'
     campos_lista = []
     paginate_by = 10
@@ -110,6 +139,7 @@ class CrudListView(CrudMixin, ListView):
 
 class CrudDetailView(CrudMixin, DetailView):
     """CONSULTAR: muestra todos los campos del registro."""
+    accion = 'view'
     template_name = 'gestion_transporte/crud/detalle.html'
 
     def get_context_data(self, **kwargs):
@@ -124,6 +154,7 @@ class CrudDetailView(CrudMixin, DetailView):
 
 class CrudCreateView(CrudMixin, SuccessMessageMixin, CreateView):
     """CREAR: formulario vacío; al guardar vuelve al listado."""
+    accion = 'add'
     template_name = 'gestion_transporte/crud/formulario.html'
 
     def get_success_url(self):
@@ -135,6 +166,7 @@ class CrudCreateView(CrudMixin, SuccessMessageMixin, CreateView):
 
 class CrudUpdateView(CrudMixin, SuccessMessageMixin, UpdateView):
     """EDITAR: formulario con los datos actuales; al guardar vuelve al detalle."""
+    accion = 'change'
     template_name = 'gestion_transporte/crud/formulario.html'
 
     def get_success_url(self):
@@ -153,6 +185,7 @@ class CrudDeleteView(CrudMixin, DeleteView):
       no se puede eliminar y se explica por qué.
     - Si hay registros que se borrarían en cascada (CASCADE), se avisan.
     """
+    accion = 'delete'
     template_name = 'gestion_transporte/crud/confirmar_eliminar.html'
 
     def analizar_relaciones(self):

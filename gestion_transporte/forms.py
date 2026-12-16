@@ -1,6 +1,9 @@
 from django import forms
+from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.hashers import make_password
+from django.contrib.auth.models import Group, Permission
+from django.db.models import Case, Q, Value, When
 
 from .models import (
     MiUsuario, Rol, Usuario, Conductor, Vehiculo, Ruta, Parada,
@@ -37,6 +40,7 @@ class RegistroForm(UserCreationForm):
 # Django arma los campos automáticamente a partir del modelo (ModelForm).
 # El campo "habilitado" NO se incluye: se cambia aparte con CambiarEstadoForm,
 # así nadie puede deshabilitar un vehículo desde el formulario de edición.
+
 class VehiculoForm(forms.ModelForm):
     class Meta:
         model = Vehiculo
@@ -78,16 +82,7 @@ class CambiarEstadoForm(forms.ModelForm):
         }
 
 
-# ============================================================
-# FORMULARIOS DEL CRUD WEB (uno por entidad, todos ModelForm)
-# ============================================================
-# Cada formulario define explícitamente:
-#   - fields:  qué campos ve el usuario
-#   - widgets: cómo se dibuja cada campo en HTML (TextInput, Select, DateInput...)
-#              y sus atributos (class de Bootstrap, placeholder, rows, min, step)
-#   - labels:  textos legibles para los campos de llave foránea (id_ruta -> "Ruta")
-# Las fechas usan format='%Y-%m-%d' y las horas '%H:%M' para que, al EDITAR,
-# el calendario / reloj del navegador muestre el valor actual.
+
 
 class RolForm(forms.ModelForm):
     class Meta:
@@ -267,3 +262,81 @@ class IncidenciaForm(forms.ModelForm):
             'gravedad': forms.Select(attrs={'class': SELECT}),
             'estado': forms.TextInput(attrs={'class': CONTROL, 'placeholder': 'Ej: ABIERTA, CERRADA'}),
         }
+
+
+# ============================================================
+# GRUPOS Y PERMISOS
+# ============================================================
+# ModelForm del modelo Group de Django (aplicación integrada "auth").
+# Group ya trae los campos "name" y "permissions". Los usuarios NO son un
+# campo de Group: se relacionan con él mediante la relación inversa user_set,
+# por eso "usuarios" se declara como un campo propio del formulario.
+
+ACCIONES_PERMISO = {'view': 'ver', 'add': 'agregar', 'change': 'modificar', 'delete': 'eliminar'}
+
+
+class CasillasPermisos(forms.ModelMultipleChoiceField):
+    """Muestra cada permiso en español ("Conductor: agregar") en vez de
+    "gestion_transporte | conductor | Can add conductor"."""
+
+    def label_from_instance(self, permiso):
+        accion = permiso.codename.split('_', 1)[0]
+        modelo = permiso.content_type.model_class()
+        nombre = modelo._meta.verbose_name.capitalize() if modelo else permiso.content_type.model
+        return f'{nombre}: {ACCIONES_PERMISO.get(accion, accion)}'
+
+
+def permisos_disponibles():
+    """Permisos que se ofrecen en la pantalla: los de esta aplicación y los de
+    grupos. Ordenados por modelo y luego ver, agregar, modificar, eliminar."""
+    orden_accion = Case(
+        *[When(codename__startswith=f'{a}_', then=Value(i)) for i, a in enumerate(ACCIONES_PERMISO)],
+        default=Value(9),
+    )
+    return (
+        Permission.objects
+        .filter(Q(content_type__app_label='gestion_transporte') |
+                Q(content_type__app_label='auth', content_type__model='group'))
+        .select_related('content_type')
+        .annotate(orden_accion=orden_accion)
+        .order_by('content_type__model', 'orden_accion')
+    )
+
+
+class FormularioGrupo(forms.ModelForm):
+    permissions = CasillasPermisos(
+        queryset=Permission.objects.none(),   # se asigna en __init__
+        required=False,
+        widget=forms.CheckboxSelectMultiple(attrs={'class': CHECK}),
+        label='Permisos',
+    )
+    # El usuario del sistema es MiUsuario (AUTH_USER_MODEL), no auth.User:
+    # get_user_model() devuelve siempre el modelo configurado.
+    usuarios = forms.ModelMultipleChoiceField(
+        queryset=get_user_model().objects.order_by('username'),
+        required=False,
+        widget=forms.CheckboxSelectMultiple(attrs={'class': CHECK}),
+        label='Usuarios del grupo',
+    )
+
+    class Meta:
+        model = Group
+        fields = ['name', 'permissions']
+        labels = {'name': 'Nombre del grupo'}
+        widgets = {
+            'name': forms.TextInput(attrs={'class': CONTROL, 'placeholder': 'Ej: Operadores'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['permissions'].queryset = permisos_disponibles()
+        # Al editar, marcamos los usuarios que ya pertenecen al grupo
+        if self.instance.pk:
+            self.fields['usuarios'].initial = self.instance.user_set.all()
+
+    def save(self, commit=True):
+        grupo = super().save(commit=commit)
+        if commit:
+            # Reemplaza los miembros del grupo por los marcados en el formulario
+            grupo.user_set.set(self.cleaned_data['usuarios'])
+        return grupo

@@ -13,28 +13,40 @@
             <a class="navbar-brand" href="{% url 'inicio' %}">🚍 Gestión de Transporte</a>
             <ul class="navbar-nav">
                 <li class="nav-item"><a class="nav-link" href="{% url 'inicio' %}">Inicio</a></li>
-                <li class="nav-item"><a class="nav-link" href="{% url 'listado_vehiculos' %}">Vehículos</a></li>
+                {% if perms.gestion_transporte.view_vehiculo %}
+                    <li class="nav-item"><a class="nav-link" href="{% url 'listado_vehiculos' %}">Vehículos</a></li>
+                {% endif %}
                 {% if request.user.is_authenticated %}
-                    {# Menú desplegable con el CRUD de todas las entidades #}
+                    {% comment %}
+                    Menú desplegable con el CRUD de todas las entidades.
+                    "perms" contiene los permisos del usuario: cada opción solo aparece si
+                    puede consultar ese modelo (permiso view). Es solo una mejora visual:
+                    la protección real está en las vistas (PermissionRequiredMixin).
+                    {% endcomment %}
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">Mantenedores</a>
                         <ul class="dropdown-menu dropdown-menu-end">
                             <li><h6 class="dropdown-header">Operación</h6></li>
-                            <li><a class="dropdown-item" href="{% url 'viaje_lista' %}">Viajes</a></li>
-                            <li><a class="dropdown-item" href="{% url 'evento_lista' %}">Eventos</a></li>
-                            <li><a class="dropdown-item" href="{% url 'incidencia_lista' %}">Incidencias</a></li>
+                            {% if perms.gestion_transporte.view_viaje %}<li><a class="dropdown-item" href="{% url 'viaje_lista' %}">Viajes</a></li>{% endif %}
+                            {% if perms.gestion_transporte.view_evento %}<li><a class="dropdown-item" href="{% url 'evento_lista' %}">Eventos</a></li>{% endif %}
+                            {% if perms.gestion_transporte.view_incidencia %}<li><a class="dropdown-item" href="{% url 'incidencia_lista' %}">Incidencias</a></li>{% endif %}
                             <li><hr class="dropdown-divider"></li>
                             <li><h6 class="dropdown-header">Flota y recorridos</h6></li>
-                            <li><a class="dropdown-item" href="{% url 'listado_vehiculos' %}">Vehículos</a></li>
-                            <li><a class="dropdown-item" href="{% url 'conductor_lista' %}">Conductores</a></li>
-                            <li><a class="dropdown-item" href="{% url 'ruta_lista' %}">Rutas</a></li>
-                            <li><a class="dropdown-item" href="{% url 'parada_lista' %}">Paradas</a></li>
+                            {% if perms.gestion_transporte.view_vehiculo %}<li><a class="dropdown-item" href="{% url 'listado_vehiculos' %}">Vehículos</a></li>{% endif %}
+                            {% if perms.gestion_transporte.view_conductor %}<li><a class="dropdown-item" href="{% url 'conductor_lista' %}">Conductores</a></li>{% endif %}
+                            {% if perms.gestion_transporte.view_ruta %}<li><a class="dropdown-item" href="{% url 'ruta_lista' %}">Rutas</a></li>{% endif %}
+                            {% if perms.gestion_transporte.view_parada %}<li><a class="dropdown-item" href="{% url 'parada_lista' %}">Paradas</a></li>{% endif %}
                             <li><hr class="dropdown-divider"></li>
                             <li><h6 class="dropdown-header">Configuración</h6></li>
-                            <li><a class="dropdown-item" href="{% url 'estado_viaje_lista' %}">Estados de viaje</a></li>
-                            <li><a class="dropdown-item" href="{% url 'rol_lista' %}">Roles</a></li>
-                            <li><a class="dropdown-item" href="{% url 'usuario_lista' %}">Usuarios</a></li>
-                            <li><a class="dropdown-item" href="{% url 'auditoria_lista' %}">Auditoría</a></li>
+                            {% if perms.gestion_transporte.view_estadoviaje %}<li><a class="dropdown-item" href="{% url 'estado_viaje_lista' %}">Estados de viaje</a></li>{% endif %}
+                            {% if perms.gestion_transporte.view_rol %}<li><a class="dropdown-item" href="{% url 'rol_lista' %}">Roles</a></li>{% endif %}
+                            {% if perms.gestion_transporte.view_usuario %}<li><a class="dropdown-item" href="{% url 'usuario_lista' %}">Usuarios</a></li>{% endif %}
+                            {% if perms.gestion_transporte.view_auditoria %}<li><a class="dropdown-item" href="{% url 'auditoria_lista' %}">Auditoría</a></li>{% endif %}
+                            {% if perms.auth.view_group %}
+                            <li><hr class="dropdown-divider"></li>
+                            <li><h6 class="dropdown-header">Seguridad</h6></li>
+                            <li><a class="dropdown-item" href="{% url 'grupo_lista' %}">Grupos y permisos</a></li>
+                            {% endif %}
                         </ul>
                     </li>
                     <li class="nav-item"><a class="nav-link" href="{% url 'vista_protegida' %}">👤 {{ request.user.username }}</a></li>

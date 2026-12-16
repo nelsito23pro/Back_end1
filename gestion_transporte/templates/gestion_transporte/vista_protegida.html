@@ -21,6 +21,20 @@
             <dt class="col-sm-5">Teléfono</dt>
             <dd class="col-sm-7">{{ request.user.telefono|default:"—" }}</dd>
 
+            <dt class="col-sm-5">Grupos</dt>
+            <dd class="col-sm-7">
+                {% if request.user.is_superuser %}
+                    <span class="badge text-bg-warning">Superusuario: tiene todos los permisos</span>
+                {% endif %}
+                {% for grupo in request.user.groups.all %}
+                    <span class="badge text-bg-primary">{{ grupo.name }}</span>
+                {% empty %}
+                    {% if not request.user.is_superuser %}
+                        <span class="text-danger">Sin grupo: no tiene permisos sobre los mantenedores.</span>
+                    {% endif %}
+                {% endfor %}
+            </dd>
+
             <dt class="col-sm-5">Último inicio de sesión</dt>
             <dd class="col-sm-7">{{ request.user.last_login|date:"d/m/Y H:i" }}</dd>
 

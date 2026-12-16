@@ -105,4 +105,11 @@ urlpatterns = [
     # Auditoría: solo lectura (ver justificación en el README)
     path('auditorias/', views.AuditoriaListView.as_view(), name='auditoria_lista'),
     path('auditorias/<int:pk>/', views.AuditoriaDetailView.as_view(), name='auditoria_detalle'),
+
+    # Grupos y permisos (modelo Group de Django). El detalle es una FBV.
+    path('grupos/', views.ListadoGrupos.as_view(), name='grupo_lista'),
+    path('grupos/nuevo/', views.CrearGrupo.as_view(), name='grupo_crear'),
+    path('grupos/<int:pk>/', views.detalle_grupo, name='grupo_detalle'),
+    path('grupos/<int:pk>/editar/', views.ActualizarGrupo.as_view(), name='grupo_editar'),
+    path('grupos/<int:pk>/eliminar/', views.EliminarGrupo.as_view(), name='grupo_eliminar'),
 ]

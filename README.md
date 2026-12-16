@@ -54,7 +54,12 @@ python manage.py migrate
 python manage.py createsuperuser
 ```
 
-7. Levantar el servidor de desarrollo y abrir http://127.0.0.1:8000/
+7. Crear los grupos de ejemplo con sus permisos (Operadores y Supervisores)
+```bash
+python manage.py crear_grupos
+```
+
+8. Levantar el servidor de desarrollo y abrir http://127.0.0.1:8000/
 ```bash
 python manage.py runserver
 ```
@@ -69,7 +74,39 @@ También son públicas, por necesidad, las páginas de **inicio de sesión**
 Todo lo demás exige haber iniciado sesión: el CRUD web (`LoginRequiredMixin`),
 la página "Mi sesión" y la API REST (`IsAuthenticated`). Si un visitante intenta
 entrar, se le redirige al login y, después de iniciar sesión, vuelve a la página
-que quería ver.
+que quería ver. Además, cada operación exige su permiso (ver la sección siguiente).
+
+## 👥 Grupos y permisos
+
+Django crea 4 permisos por modelo con el formato `aplicacion.accion_modelo`
+(`view`, `add`, `change` y `delete`), por ejemplo `gestion_transporte.delete_conductor`.
+Un usuario hereda los permisos de los grupos a los que pertenece.
+
+| Grupo | Puede |
+|---|---|
+| **Operadores** | Consultar todo. Crear y modificar viajes, eventos, incidencias, vehículos, conductores, rutas y paradas. **No elimina.** |
+| **Supervisores** | Todo lo de Operadores, además eliminar, administrar roles, usuarios y estados de viaje, y consultar los grupos. |
+| Superusuario | Todo, incluida la administración de grupos. |
+
+Auditoría es de solo lectura para todos. Los grupos se crean con `python manage.py crear_grupos`
+y se administran en **Mantenedores → Grupos y permisos** (`/grupos/`) o en `/admin/`.
+
+**Cómo se aplica:**
+- **CBV:** `LoginRequiredMixin` + `PermissionRequiredMixin`. En `crud_base.py` el permiso se
+  calcula según la vista (`ListView`/`DetailView` → view, `CreateView` → add,
+  `UpdateView` → change, `DeleteView` → delete). Las vistas de vehículos y de grupos lo
+  declaran con `permission_required`.
+- **FBV:** el detalle de un grupo (`detalle_grupo`) usa `@login_required` y
+  `@permission_required('auth.view_group', raise_exception=True)`.
+- **API REST:** `DjangoModelPermissions` exige los mismos permisos que la web, así la API no
+  sirve para saltarse las restricciones.
+- **Plantillas:** los botones y opciones del menú se muestran solo si el usuario tiene el
+  permiso (`{% if perms.gestion_transporte.add_vehiculo %}`). Es solo una mejora visual:
+  la protección real está en las vistas.
+
+Sin sesión, el sistema redirige al login. Con sesión pero sin permiso, responde
+**403 Acceso denegado** (`templates/403.html`). Un usuario recién registrado no tiene
+grupo: puede ver la portada y "Mi sesión" hasta que un administrador lo asigne a un grupo.
 
 ## 🗂️ CRUD web (vistas basadas en clases)
 

@@ -36,7 +36,12 @@
                     <button type="submit" class="btn btn-primary w-100">Entrar</button>
                 </form>
 
-                <p class="text-center mt-3 mb-0">
+                {# Recuperar contraseña: ruta incluida en django.contrib.auth.urls #}
+                <p class="text-center mt-3 mb-1">
+                    <a href="{% url 'password_reset' %}">¿Olvidaste tu contraseña?</a>
+                </p>
+
+                <p class="text-center mb-0">
                     ¿No tienes cuenta? <a href="{% url 'registro' %}">Regístrate</a>
                 </p>
             </div>

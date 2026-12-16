@@ -27,7 +27,11 @@
     </div>
 </div>
 
-<a href="{% url 'editar_vehiculo' vehiculo.pk %}" class="btn btn-primary">Editar</a>
-<a href="{% url 'eliminar_vehiculo' vehiculo.pk %}" class="btn btn-outline-danger">Eliminar</a>
+{% if perms.gestion_transporte.change_vehiculo %}
+    <a href="{% url 'editar_vehiculo' vehiculo.pk %}" class="btn btn-primary">Editar</a>
+{% endif %}
+{% if perms.gestion_transporte.delete_vehiculo %}
+    <a href="{% url 'eliminar_vehiculo' vehiculo.pk %}" class="btn btn-outline-danger">Eliminar</a>
+{% endif %}
 <a href="{% url 'listado_vehiculos' %}" class="btn btn-secondary">Volver al listado</a>
 {% endblock %}

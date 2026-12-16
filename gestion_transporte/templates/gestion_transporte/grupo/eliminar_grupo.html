@@ -1,0 +1,28 @@
+{% extends 'gestion_transporte/base.html' %}
+{# CONFIRMAR ELIMINACIÓN (EliminarGrupo, exige auth.delete_group). Los usuarios no se borran: solo dejan de pertenecer al grupo. #}
+
+{% block titulo %}Eliminar grupo{% endblock %}
+
+{% block contenido %}
+<h3 class="mb-3">Eliminar grupo: {{ object.name }}</h3>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <p>¿Seguro que quieres eliminar el grupo <strong>{{ object.name }}</strong>? Esta acción no se puede deshacer.</p>
+        {% with total=object.user_set.count %}
+            {% if total %}
+                <div class="alert alert-warning">
+                    {{ total }} usuario{{ total|pluralize }} dejará{{ total|pluralize:"n" }} de pertenecer a este grupo
+                    y perderá{{ total|pluralize:"n" }} los permisos que recibía de él. Los usuarios no se eliminan.
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <form method="post" class="d-inline">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger">Sí, eliminar</button>
+        </form>
+        <a href="{% url 'grupo_detalle' object.pk %}" class="btn btn-secondary">Cancelar</a>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,43 @@
+{# Django muestra esta página cuando un usuario sin permiso entra a una vista protegida (PermissionDenied -> 403). #}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acceso denegado</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 20px;
+        }
+        h1 { font-size: 90px; letter-spacing: 4px; }
+        h2 { font-size: 24px; margin-top: 10px; margin-bottom: 15px; }
+        p { font-size: 16px; color: #d3d9e6; max-width: 500px; margin-bottom: 30px; }
+        a {
+            background: rgba(255,255,255,0.15);
+            border: 1px solid rgba(255,255,255,0.3);
+            color: #fff;
+            padding: 12px 28px;
+            border-radius: 8px;
+            text-decoration: none;
+            transition: background 0.2s;
+        }
+        a:hover { background: rgba(255,255,255,0.3); }
+    </style>
+</head>
+<body>
+    <h1>403</h1>
+    <h2>🔒 Acceso denegado</h2>
+    <p>Tu usuario no tiene permiso para realizar esta acción. Si crees que deberías tenerlo, pide a un administrador que te agregue al grupo correspondiente.</p>
+    <a href="/">Volver al inicio</a>
+</body>
+</html>

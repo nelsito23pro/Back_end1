@@ -5,7 +5,10 @@
 {% block contenido %}
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h3 class="mb-0">Listado de vehículos</h3>
-    <a href="{% url 'crear_vehiculo' %}" class="btn btn-primary">+ Agregar vehículo</a>
+    {# perms: variable de Django con los permisos del usuario conectado #}
+    {% if perms.gestion_transporte.add_vehiculo %}
+        <a href="{% url 'crear_vehiculo' %}" class="btn btn-primary">+ Agregar vehículo</a>
+    {% endif %}
 </div>
 
 {# Filtro: todos / habilitados / deshabilitados #}
@@ -41,10 +44,16 @@
                     {% endif %}
                 </td>
                 <td class="text-end text-nowrap">
+                    {% if perms.gestion_transporte.change_vehiculo %}
                     <a href="{% url 'editar_vehiculo' registro.pk %}" class="btn btn-sm btn-outline-primary">Editar</a>
+                    {% endif %}
                     <a href="{% url 'detalle_vehiculo' registro.pk %}" class="btn btn-sm btn-outline-info">Ver detalle</a>
+                    {% if perms.gestion_transporte.delete_vehiculo %}
                     <a href="{% url 'eliminar_vehiculo' registro.pk %}" class="btn btn-sm btn-outline-danger">Eliminar</a>
-                    {% if registro.habilitado %}
+                    {% endif %}
+                    {% if not perms.gestion_transporte.change_vehiculo %}
+                    {# Sin permiso de modificar, no se muestra Habilitar/Deshabilitar #}
+                    {% elif registro.habilitado %}
                     <button type="button" class="btn btn-sm btn-outline-danger cambiar-estado"
                         data-url="{% url 'cambiar_estado' registro.pk %}"
                         data-current="true">Deshabilitar</button>

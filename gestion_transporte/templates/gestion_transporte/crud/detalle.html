@@ -18,8 +18,13 @@
 </div>
 
 {% if not solo_lectura %}
-    <a href="{% url urls.editar object.pk %}" class="btn btn-primary">Editar</a>
-    <a href="{% url urls.eliminar object.pk %}" class="btn btn-outline-danger">Eliminar</a>
+    {# Botones según los permisos del usuario (ver "puede" en crud_base.py) #}
+    {% if puede.change %}
+        <a href="{% url urls.editar object.pk %}" class="btn btn-primary">Editar</a>
+    {% endif %}
+    {% if puede.delete %}
+        <a href="{% url urls.eliminar object.pk %}" class="btn btn-outline-danger">Eliminar</a>
+    {% endif %}
 {% endif %}
 <a href="{% url urls.lista %}" class="btn btn-secondary">Volver al listado</a>
 {% endblock %}
