@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "rest_framework",
+    "drf_yasg",            # documentación automática de la API (Swagger y ReDoc)
     "gestion_transporte"
 ]
 
@@ -142,6 +143,23 @@ REST_FRAMEWORK = {
     # Formatos de entrada global aceptados por campos DateFields
     'DATE_INPUT_FORMATS': ['%d-%m-%Y'],
 }
+
+
+# Documentación de la API con drf-yasg (Swagger en /swagger/ y ReDoc en /redoc/)
+SWAGGER_SETTINGS = {
+    # La API se autentica con la sesión de Django (SessionAuthentication), no con
+    # usuario/contraseña en cada petición: por eso no se ofrece "Basic auth".
+    'SECURITY_DEFINITIONS': {},
+    # Muestra en Swagger el usuario conectado y un botón para cerrar sesión.
+    'USE_SESSION_AUTH': True,
+    'LOGIN_URL': 'login',
+    # Nuestro logout_view exige POST; Swagger lo envía con un formulario POST.
+    'LOGOUT_URL': 'logout_view',
+    # Muestra los endpoints agrupados y plegados al abrir la página
+    'DOC_EXPANSION': 'none',
+}
+# Formato actual de drf-yasg para /swagger.json y /swagger.yaml (sin el punto)
+SWAGGER_USE_COMPAT_RENDERERS = False
 
 
 # Internationalization

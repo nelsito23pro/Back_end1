@@ -13,6 +13,7 @@ from django.views.decorators.http import require_POST
 from collections import Counter
 
 from django.db.models import ProtectedError
+from drf_yasg.utils import swagger_auto_schema
 from rest_framework import status, viewsets
 from rest_framework.response import Response
 from rest_framework.authentication import SessionAuthentication
@@ -594,6 +595,13 @@ class ModelViewSetSeguro(viewsets.ModelViewSet):
     un mensaje claro, igual que hace la DeleteView del CRUD web.
     """
 
+    # swagger_auto_schema documenta en Swagger/ReDoc las respuestas posibles
+    @swagger_auto_schema(responses={
+        204: 'Eliminado correctamente.',
+        403: 'Sin sesión iniciada o sin el permiso "delete" del modelo.',
+        404: 'No existe un registro con ese id.',
+        409: 'No se puede eliminar: otros registros dependen de este (on_delete=PROTECT).',
+    })
     def destroy(self, request, *args, **kwargs):
         try:
             return super().destroy(request, *args, **kwargs)
@@ -611,6 +619,12 @@ class ModelViewSetSeguro(viewsets.ModelViewSet):
 
 
 class RolViewSet(ModelViewSetSeguro):
+    """Roles del personal, por ejemplo Administrador, Operador o Supervisor.
+
+    Cada operación exige su permiso de Django: view para consultar, add para
+    crear, change para modificar y delete para eliminar
+    (gestion_transporte.<accion>_rol).
+    """
     authentication_classes = [SessionAuthentication]
     permission_classes = [IsAuthenticated, PermisosDelModelo]
     queryset = Rol.objects.all()
@@ -618,6 +632,12 @@ class RolViewSet(ModelViewSetSeguro):
 
 
 class UsuarioViewSet(ModelViewSetSeguro):
+    """Usuarios del negocio (personal que registra eventos e incidencias). La contraseña se guarda encriptada.
+
+    Cada operación exige su permiso de Django: view para consultar, add para
+    crear, change para modificar y delete para eliminar
+    (gestion_transporte.<accion>_usuario).
+    """
     authentication_classes = [SessionAuthentication]
     permission_classes = [IsAuthenticated, PermisosDelModelo]
     queryset = Usuario.objects.all()
@@ -625,6 +645,12 @@ class UsuarioViewSet(ModelViewSetSeguro):
 
 
 class ConductorViewSet(ModelViewSetSeguro):
+    """Conductores con sus datos personales, su licencia y su estado (disponible, en viaje o inactivo).
+
+    Cada operación exige su permiso de Django: view para consultar, add para
+    crear, change para modificar y delete para eliminar
+    (gestion_transporte.<accion>_conductor).
+    """
     authentication_classes = [SessionAuthentication]
     permission_classes = [IsAuthenticated, PermisosDelModelo]
     queryset = Conductor.objects.all()
@@ -632,6 +658,12 @@ class ConductorViewSet(ModelViewSetSeguro):
 
 
 class VehiculoViewSet(ModelViewSetSeguro):
+    """Vehículos de la flota. El campo "habilitado" permite el eliminado lógico.
+
+    Cada operación exige su permiso de Django: view para consultar, add para
+    crear, change para modificar y delete para eliminar
+    (gestion_transporte.<accion>_vehiculo).
+    """
     authentication_classes = [SessionAuthentication]
     permission_classes = [IsAuthenticated, PermisosDelModelo]
     queryset = Vehiculo.objects.all()
@@ -639,6 +671,12 @@ class VehiculoViewSet(ModelViewSetSeguro):
 
 
 class RutaViewSet(ModelViewSetSeguro):
+    """Rutas de transporte con origen, destino, distancia y duración estimada.
+
+    Cada operación exige su permiso de Django: view para consultar, add para
+    crear, change para modificar y delete para eliminar
+    (gestion_transporte.<accion>_ruta).
+    """
     authentication_classes = [SessionAuthentication]
     permission_classes = [IsAuthenticated, PermisosDelModelo]
     queryset = Ruta.objects.all()
@@ -646,6 +684,12 @@ class RutaViewSet(ModelViewSetSeguro):
 
 
 class ParadaViewSet(ModelViewSetSeguro):
+    """Paradas de cada ruta, con su orden y hora estimada.
+
+    Cada operación exige su permiso de Django: view para consultar, add para
+    crear, change para modificar y delete para eliminar
+    (gestion_transporte.<accion>_parada).
+    """
     authentication_classes = [SessionAuthentication]
     permission_classes = [IsAuthenticated, PermisosDelModelo]
     queryset = Parada.objects.all()
@@ -653,6 +697,12 @@ class ParadaViewSet(ModelViewSetSeguro):
 
 
 class EstadoViajeViewSet(ModelViewSetSeguro):
+    """Estados posibles de un viaje (programado, en curso, finalizado, etc.).
+
+    Cada operación exige su permiso de Django: view para consultar, add para
+    crear, change para modificar y delete para eliminar
+    (gestion_transporte.<accion>_estadoviaje).
+    """
     authentication_classes = [SessionAuthentication]
     permission_classes = [IsAuthenticated, PermisosDelModelo]
     queryset = EstadoViaje.objects.all()
@@ -660,6 +710,12 @@ class EstadoViajeViewSet(ModelViewSetSeguro):
 
 
 class ViajeViewSet(ModelViewSetSeguro):
+    """Viajes programados con su ruta, conductor, vehículo, estado, fecha y horarios.
+
+    Cada operación exige su permiso de Django: view para consultar, add para
+    crear, change para modificar y delete para eliminar
+    (gestion_transporte.<accion>_viaje).
+    """
     authentication_classes = [SessionAuthentication]
     permission_classes = [IsAuthenticated, PermisosDelModelo]
     queryset = Viaje.objects.all()
@@ -667,6 +723,12 @@ class ViajeViewSet(ModelViewSetSeguro):
 
 
 class EventoViewSet(ModelViewSetSeguro):
+    """Eventos registrados durante un viaje (salida, llegada, cambios de estado).
+
+    Cada operación exige su permiso de Django: view para consultar, add para
+    crear, change para modificar y delete para eliminar
+    (gestion_transporte.<accion>_evento).
+    """
     authentication_classes = [SessionAuthentication]
     permission_classes = [IsAuthenticated, PermisosDelModelo]
     queryset = Evento.objects.all()
@@ -674,6 +736,12 @@ class EventoViewSet(ModelViewSetSeguro):
 
 
 class IncidenciaViewSet(ModelViewSetSeguro):
+    """Incidencias ocurridas en un viaje, con su gravedad y estado.
+
+    Cada operación exige su permiso de Django: view para consultar, add para
+    crear, change para modificar y delete para eliminar
+    (gestion_transporte.<accion>_incidencia).
+    """
     authentication_classes = [SessionAuthentication]
     permission_classes = [IsAuthenticated, PermisosDelModelo]
     queryset = Incidencia.objects.all()
@@ -683,6 +751,11 @@ class IncidenciaViewSet(ModelViewSetSeguro):
 # Auditoría es una bitácora: en la API también es de solo lectura (solo GET),
 # igual que en el CRUD web. POST, PUT, PATCH y DELETE responden 405.
 class AuditoriaViewSet(viewsets.ReadOnlyModelViewSet):
+    """Bitácora de acciones del sistema, de solo lectura.
+
+    No se puede crear, modificar ni eliminar desde la API. Para consultarla se
+    necesita el permiso gestion_transporte.view_auditoria.
+    """
     authentication_classes = [SessionAuthentication]
     permission_classes = [IsAuthenticated, PermisosDelModelo]
     queryset = Auditoria.objects.all()

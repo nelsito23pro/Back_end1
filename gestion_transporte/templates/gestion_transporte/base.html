@@ -47,6 +47,11 @@
                             <li><h6 class="dropdown-header">Seguridad</h6></li>
                             <li><a class="dropdown-item" href="{% url 'grupo_lista' %}">Grupos y permisos</a></li>
                             {% endif %}
+                            {# Documentación de la API (drf-yasg): visible para cualquier usuario con sesión #}
+                            <li><hr class="dropdown-divider"></li>
+                            <li><h6 class="dropdown-header">Documentación API</h6></li>
+                            <li><a class="dropdown-item" href="{% url 'schema-swagger-ui' %}" target="_blank">Swagger</a></li>
+                            <li><a class="dropdown-item" href="{% url 'schema-redoc' %}" target="_blank">ReDoc</a></li>
                         </ul>
                     </li>
                     <li class="nav-item"><a class="nav-link" href="{% url 'vista_protegida' %}">👤 {{ request.user.username }}</a></li>

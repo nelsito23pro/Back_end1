@@ -10,6 +10,8 @@ URLs visibles y registros del servidor).
 [sql/02_crear_usuario_permisos.sql](sql/02_crear_usuario_permisos.sql).
 Variables de entorno: ver [.env.example](.env.example).
 
+📘 **Documentación de la API:** Swagger en `/swagger/` y ReDoc en `/redoc/` (ver más abajo).
+
 ## 🚀 Requisitos previos
 
 - Python 3.10+
@@ -107,6 +109,32 @@ y se administran en **Mantenedores → Grupos y permisos** (`/grupos/`) o en `/a
 Sin sesión, el sistema redirige al login. Con sesión pero sin permiso, responde
 **403 Acceso denegado** (`templates/403.html`). Un usuario recién registrado no tiene
 grupo: puede ver la portada y "Mi sesión" hasta que un administrador lo asigne a un grupo.
+
+## 📘 Documentación de la API (Swagger y ReDoc)
+
+La documentación se genera automáticamente con **drf-yasg** a partir de los ViewSets,
+los serializadores y las rutas de la API. No hay que escribirla a mano: si se agrega un
+campo o un endpoint, aparece solo.
+
+| URL | Qué es |
+|---|---|
+| http://127.0.0.1:8000/swagger/ | **Swagger UI**: interactiva. Cada endpoint tiene el botón *Try it out* para probarlo desde el navegador. |
+| http://127.0.0.1:8000/redoc/ | **ReDoc**: documentación de solo lectura, ordenada por recurso, cómoda para leer. |
+| http://127.0.0.1:8000/swagger.json | Esquema OpenAPI 2.0 en bruto (también `/swagger.yaml`). |
+
+- **Acceso:** las tres URL exigen haber iniciado sesión (`login_required`). Sin sesión,
+  redirigen al login y luego vuelven a la documentación. También están en
+  **Mantenedores → Documentación API**.
+- **Autenticación al probar:** la API usa la sesión de Django (`SessionAuthentication`),
+  así que *Try it out* funciona con el usuario conectado. Swagger muestra ese usuario y un
+  botón *Django Logout*. El token CSRF se envía automáticamente.
+- **Permisos al probar:** la documentación muestra todos los endpoints, pero al ejecutarlos
+  la API revisa los permisos del usuario. Por ejemplo, un Operador que prueba
+  `DELETE /api/conductores/{id_conductor}/` recibe **403**.
+- **Descripciones:** salen del docstring de cada ViewSet en `views.py`. Las respuestas de
+  eliminar (204, 403, 404 y 409) se documentan con `@swagger_auto_schema`.
+- **Configuración:** `drf_yasg` en `INSTALLED_APPS` y `SWAGGER_SETTINGS` en `settings.py`.
+  Las rutas están en `proyecto_django1/urls.py` (`get_schema_view`).
 
 ## 🗂️ CRUD web (vistas basadas en clases)
 
